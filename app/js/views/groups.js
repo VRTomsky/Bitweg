@@ -7,12 +7,14 @@ import { bit } from '../mascot.js';
 import { chatBox, timeText } from './chatbox.js';
 import { personAvatar } from './friends.js';
 import { adminBadge } from './adminbadge.js';
+import { rowMenu } from './rowmenu.js';
 import { imagePicker, pasteImagesInto } from '../imagepick.js';
 import {
   CLOUD_ENABLED, initCloud, currentUser, germanError, loadFriends, onLive,
   groupsAvailable, groupProfileAvailable, loadGroups, groupUnread, createGroup, groupDetails, addGroupMembers,
   removeGroupMember, leaveGroup, updateGroupProfile, setGroupRole, loadGroupThread, sendGroupMessage, sendGroupAttachment, markGroupRead,
   deleteGroupMessage,
+  uploadGif, removeOldGif, deleteGroup, amIAdmin,
 } from '../cloud.js';
 
 const displayName = p => p?.name || `@${p?.username}`;
@@ -83,7 +85,20 @@ export async function openNewGroupDialog(onCreated) {
 
 /* ---------------------------------------------------------------- Liste auf der Freunde-Seite */
 
-export function groupsSection(hasFriends) {
+/** Gruppe verlassen bzw. loeschen, jeweils mit Rueckfrage. Liefert true, wenn es geklappt hat. */
+async function confirmLeave(g, isOwner, memberCount) {
+  const text = isOwner && memberCount > 1
+    ? t('Du hast die Gruppe gegründet. Wenn du gehst, wird ein Admin (oder das älteste Mitglied) neuer Gründer.', 'You founded the group. If you leave, an admin (or the longest member) becomes the new founder.')
+    : t('Du siehst die Nachrichten danach nicht mehr. Ein Mitglied kann dich wieder einladen.', 'You won\'t see the messages any more. A member can invite you again.');
+  if (!(await confirmDialog({ title: t(`„${g.name}“ verlassen?`, `Leave “${g.name}”?`), text, ok: t('Verlassen', 'Leave'), danger: true }))) return false;
+  try { await leaveGroup(g.id); toast(t('Gruppe verlassen', 'Left the group')); return true; } catch (e) { toast(t('Hat nicht geklappt', 'That didn\'t work'), germanError(e)); return false; }
+}
+async function confirmDelete(g) {
+  if (!(await confirmDialog({ title: t(`„${g.name}“ löschen?`, `Delete “${g.name}”?`), text: t('Die Gruppe verschwindet für alle Mitglieder, mit allen Nachrichten. Das kann man nicht rückgängig machen.', 'The group disappears for all members, with all messages. This can\'t be undone.'), ok: t('Gruppe löschen', 'Delete group'), danger: true }))) return false;
+  try { await deleteGroup(g.id); toast(t('Gruppe gelöscht', 'Group deleted')); return true; } catch (e) { toast(t('Nicht gelöscht', 'Not deleted'), germanError(e)); return false; }
+}
+
+export function groupsSection(hasFriends, { admin = false, onChange = () => {} } = {}) {
   const list = h('ul', { class: 'group-list' }, h('li', { class: 'muted' }, t('Lädt ...', 'Loading ...')));
   const newBtn = h('button', { type: 'button', class: 'btn btn-small btn-sky', onclick: () => openNewGroupDialog(g => { location.hash = `#/gruppe/${g.id}`; }) },
     h('span', { html: icon('chat', 16) }), t('Neue Gruppe', 'New group'));
@@ -109,7 +124,12 @@ export function groupsSection(hasFriends) {
         h('a', { class: `group-row${unread ? ' is-unread' : ''}`, href: `#/gruppe/${g.id}` },
           g.avatar ? h('img', { class: 'group-pic', src: g.avatar, alt: '', width: 44, height: 44 }) : h('span', { class: 'group-icon', html: icon('chat', 22) }),
           h('span', { class: 'group-text' }, h('b', {}, g.name), h('small', {}, preview)),
-          h('span', { class: 'group-meta' }, last ? h('small', {}, timeText(last.created_at)) : null, unread ? h('i', { class: 'badge-dot is-inline' }, unread > 9 ? '9+' : unread) : null))));
+          h('span', { class: 'group-meta' }, last ? h('small', {}, timeText(last.created_at)) : null, unread ? h('i', { class: 'badge-dot is-inline' }, unread > 9 ? '9+' : unread) : null)),
+        admin ? rowMenu([
+          { label: t('Öffnen', 'Open'), icon: 'chat', onClick: () => { location.hash = `#/gruppe/${g.id}`; } },
+          { label: t('Gruppe verlassen', 'Leave group'), icon: 'logout', onClick: async () => { if (await confirmLeave(g, g.owner === currentUser()?.id, 2)) onChange(); } },
+          { label: t('Gruppe löschen', 'Delete group'), icon: 'trash', danger: true, onClick: async () => { if (await confirmDelete(g)) onChange(); } },
+        ], t(`Aktionen für ${g.name}`, `Actions for ${g.name}`)) : null));
     }
   })();
   return sec;
@@ -133,6 +153,7 @@ function openGroupEditor(info, onChange) {
     return imagePicker({
       label, w, h: hgt, round: key === 'avatar',
       title: key === 'avatar' ? t('Gruppenbild zuschneiden', 'Crop group picture') : t('Banner zuschneiden', 'Crop banner'),
+      gif: file => uploadGif('g', info.id, file),
       onPick: url => { draft[key] = url; paint(); },
       onRemove: () => { draft[key] = null; paint(); },
     });
@@ -162,6 +183,8 @@ function openGroupEditor(info, onChange) {
     saveBtn.disabled = true;
     try {
       await updateGroupProfile(info.id, { name: nameIn.value, bio: bioIn.value, avatar: draft.avatar, banner: draft.banner });
+      removeOldGif(info.avatar, draft.avatar);
+      removeOldGif(info.banner, draft.banner);
       close();
       toast(t('Gruppe gespeichert', 'Group saved'));
       onChange();
@@ -241,6 +264,13 @@ async function openGroupDialog(info, onChange) {
         h('small', { class: 'muted' }, t(`${info.members.length} Mitglieder`, `${info.members.length} members`)),
         info.bio ? h('p', { class: 'prof-bio' }, info.bio) : null)));
 
+  // Gruppe loeschen: Gruender immer, Bitweg-Admin zusaetzlich (siehe 09-gif-und-gruppen-loeschen.sql)
+  const delBtn = h('button', {
+    type: 'button', class: 'btn btn-bad btn-small', hidden: !isOwner,
+    onclick: async () => { if (await confirmDelete(info)) { close(); location.hash = '#/freunde'; } },
+  }, h('span', { html: icon('trash', 16) }), t('Gruppe löschen', 'Delete group'));
+  if (!isOwner) amIAdmin().then(yes => { delBtn.hidden = !yes; });
+
   const dlg = h('dialog', { class: 'confirm group-dialog' },
     card,
     h('div', { class: 'field' }, h('span', {}, t(`Mitglieder (${info.members.length})`, `Members (${info.members.length})`)), memberList,
@@ -257,6 +287,7 @@ async function openGroupDialog(info, onChange) {
           try { await leaveGroup(info.id); close(); toast(t('Gruppe verlassen', 'Left the group')); location.hash = '#/freunde'; } catch (e) { fail(e); }
         },
       }, t('Gruppe verlassen', 'Leave group')),
+      delBtn,
       h('button', { type: 'button', class: 'btn', onclick: close }, t('Schließen', 'Close'))));
   dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
   release = showModal(dlg);

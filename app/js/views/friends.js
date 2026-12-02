@@ -5,6 +5,7 @@ import { t, locale } from '../i18n.js';
 import { h, toast, confirmDialog, showModal } from '../util.js';
 import { icon, solidIcon, langLogo } from '../icons.js';
 import { adminBadge } from './adminbadge.js';
+import { rowMenu } from './rowmenu.js';
 import { bit } from '../mascot.js';
 import { chatBox } from './chatbox.js';
 import { groupsSection } from './groups.js';
@@ -82,7 +83,28 @@ function signedOut(main) {
 
 /* ---------------------------------------------------------------- Freunde-Seite */
 
-function friendRow(p, unread = 0) {
+/** Drei-Punkte-Menue an einem Freund (nur fuer den Bitweg-Admin) */
+function friendMenu(p, onChange) {
+  return rowMenu([
+    { label: t('Profil ansehen', 'View profile'), icon: 'user', onClick: () => { location.hash = `#/nutzer/${p.username}`; } },
+    {
+      label: t('Chat leeren', 'Clear chat'), icon: 'trash',
+      onClick: async () => {
+        if (!(await confirmDialog({ title: t(`Chat mit ${displayName(p)} leeren?`, `Clear chat with ${displayName(p)}?`), text: t('Alle Nachrichten, Bilder und Dateien in diesem Chat werden für euch beide gelöscht.', 'All messages, images and files in this chat are deleted for both of you.'), ok: t('Chat leeren', 'Clear chat'), danger: true }))) return;
+        try { const n = await clearChat(p.id); toast(t('Chat geleert', 'Chat cleared'), t(`${n} ${n === 1 ? 'Nachricht' : 'Nachrichten'} gelöscht.`, `${n} ${n === 1 ? 'message' : 'messages'} deleted.`)); onChange(); } catch (err) { toast(t('Nicht geleert', 'Not cleared'), germanError(err)); }
+      },
+    },
+    {
+      label: t('Freund entfernen', 'Remove friend'), icon: 'close', danger: true,
+      onClick: async () => {
+        if (!(await confirmDialog({ title: t('Freundschaft beenden?', 'End friendship?'), text: t(`${displayName(p)} wird aus deiner Liste entfernt. Ihr könnt euch dann keine Nachrichten mehr schreiben.`, `${displayName(p)} will be removed from your list. You can't message each other any more.`), ok: t('Entfernen', 'Remove'), danger: true }))) return;
+        if (await guard(() => removeFriend(p.id), t(`${displayName(p)} entfernt`, `${displayName(p)} removed`))) onChange();
+      },
+    },
+  ], t(`Aktionen für ${displayName(p)}`, `Actions for ${displayName(p)}`));
+}
+
+function friendRow(p, unread = 0, admin = false, onChange = () => {}) {
   const s = p.summary || {};
   const joint = jointStreak(mySummary().recent, s.recent);
   const lang = s.active && s.langs?.[s.active] ? s.active : Object.keys(s.langs || {})[0];
@@ -100,7 +122,8 @@ function friendRow(p, unread = 0) {
       h('a', { class: 'icon-btn has-badge', href: `#/chat/${p.username}`, 'aria-label': t(`Nachricht an ${displayName(p)}`, `Message ${displayName(p)}`), title: t('Nachricht', 'Message') },
         h('span', { html: icon('chat', 22) }), unread ? h('i', { class: 'badge-dot' }, unread) : null),
       h('button', { type: 'button', class: 'icon-btn', title: t('Anfeuern', 'Cheer on'), 'aria-label': t(`${displayName(p)} anfeuern`, `Cheer on ${displayName(p)}`), onclick: () => guard(() => cheer(p.id), t(`${displayName(p)} angefeuert`, `Cheered on ${displayName(p)}`)) },
-        h('span', { html: solidIcon('bolt', 22) }))));
+        h('span', { html: solidIcon('bolt', 22) })),
+      admin ? friendMenu(p, onChange) : null));
 }
 
 function leaderboard(friends) {
@@ -171,8 +194,9 @@ export async function renderFriends(main) {
     let data;
     let convo = {};
     let nudges = [];
+    let admin = false;
     try {
-      [data, convo, nudges] = await Promise.all([loadFriends(), conversations(), unseenNudges()]);
+      [data, convo, nudges, admin] = await Promise.all([loadFriends(), conversations(), unseenNudges(), amIAdmin()]);
     } catch (err) {
       wait.textContent = germanError(err);
       return;
@@ -199,13 +223,13 @@ export async function renderFriends(main) {
             h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: async () => { if (await guard(() => removeFriend(p.id))) repaint(); } }, t('Ablehnen', 'Decline'))))))));
     }
 
-    body.append(groupsSection(data.friends.length > 0));
+    body.append(groupsSection(data.friends.length > 0, { admin, onChange: repaint }));
 
     const friends = data.friends.sort((a, b) => (b.summary?.today ? 1 : 0) - (a.summary?.today ? 1 : 0) || b.xp - a.xp);
     body.append(h('section', { class: 'section' },
       h('h2', {}, t(`Deine Freunde (${friends.length})`, `Your friends (${friends.length})`)),
       friends.length
-        ? h('ul', { class: 'friends' }, friends.map(p => friendRow(p, convo[p.id]?.unread || 0)))
+        ? h('ul', { class: 'friends' }, friends.map(p => friendRow(p, convo[p.id]?.unread || 0, admin, repaint)))
         : h('p', { class: 'muted' }, t('Noch keine Freunde. Such unten nach dem Benutzernamen deiner Kollegen.', 'No friends yet. Search for your friends\' usernames below.')),
       friends.length ? h('div', { class: 'row-actions social-share' },
         h('button', { type: 'button', class: 'btn btn-small', onclick: () => shareWithAll(friends) }, h('span', { html: solidIcon('flame', 18) }), t(`Serie an alle teilen (${currentStreak()} ${currentStreak() === 1 ? 'Tag' : 'Tage'})`, `Share streak with everyone (${currentStreak()} ${currentStreak() === 1 ? 'day' : 'days'})`))) : null));

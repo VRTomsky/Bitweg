@@ -16,6 +16,7 @@ Jede Datei einmal im Supabase **SQL Editor** ausführen (**New query**, Inhalt e
 | `06-nachrichten-loeschen.sql` | Eigene Nachrichten löschen, Admin leert Chats | 10 |
 | `07-admin-abzeichen.sql` | Rotes ADMIN neben dem Namen | 11 |
 | `08-klassen.sql` | Gruppen bis 60 Mitglieder (ganze Klasse) | 12 |
+| `09-gif-und-gruppen-loeschen.sql` | Animierte GIFs als Profil-/Titel-/Gruppenbild, Gründer und Admin können Gruppen löschen | 13 |
 
 Außerdem im Dashboard: Anmelde-Einstellungen (Schritt 3), Google-Login (Schritt 8), Einstellungen für eine Schulklasse (Schritt 12).
 
@@ -198,6 +199,16 @@ In der Schule gehen meist alle Geräte über **eine** Internet-Adresse ins Netz.
 4. **Einschlafen in den Ferien:** Gratis-Projekte pausiert Supabase nach einer Woche ohne Nutzung. Der GitHub-Job **„Supabase wach halten“** (`.github/workflows/supabase-wach.yml`) fragt zweimal täglich die Datenbank, das verhindert es in der Regel. Garantiert ist das nicht: Nach den Ferien im Supabase-Dashboard kurz schauen, ob das Projekt läuft (sonst **Restore project**). GitHub selbst pausiert solche Jobs, wenn 60 Tage lang nichts im Repo passiert; dann unter **Actions** wieder einschalten.
 5. **Geteilte Schul-PCs:** Ohne Konto bleibt der Lernstand im Browser und der nächste Schüler sieht ihn. Deshalb: Konto nutzen und nach der Stunde **ausloggen** (Profil → Konto → Ausloggen). Beim Ausloggen wird der Browser geleert.
 6. **Rangliste:** XP werden im Browser berechnet. Wer sich mit den Entwicklerwerkzeugen auskennt, kann eigene XP verändern. Für Noten also nicht die Rangliste nehmen.
+
+## 13. GIFs und Gruppen löschen (Erweiterung)
+
+Erst nach Schritt 7 und 10 ausführen. **SQL Editor**, **New query**, Inhalt von `supabase/09-gif-und-gruppen-loeschen.sql` einfügen, **Run**.
+
+- Legt den öffentlichen Speicher **media** an (nur GIF, höchstens 2 MB). Normale Bilder (JPG, PNG, WebP) werden weiter zugeschnitten und direkt im Profil gespeichert; GIFs landen unverändert in **media**, damit sie animiert bleiben.
+- Hochladen darf jeder nur in seinen eigenen Ordner, Gruppenbilder nur Gründer und Gruppen-Admins.
+- **Gruppen löschen:** der Gründer und der Bitweg-Admin (wenn er Mitglied ist). Für den Admin gibt es auf der Freunde-Seite neben jedem Freund und jeder Gruppe ein Drei-Punkte-Menü (Chat leeren, Freund entfernen, Gruppe verlassen, Gruppe löschen).
+
+Ohne 09 zeigt die App beim GIF-Hochladen bzw. Gruppe-Löschen einen Hinweis, sonst läuft alles weiter.
 
 ## E-Mail und Passwort ändern
 

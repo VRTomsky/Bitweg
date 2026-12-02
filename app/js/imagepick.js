@@ -1,6 +1,7 @@
 // Bild-Waehler fuer Profil- und Gruppenbilder:
 // Datei waehlen, aus der Zwischenablage einfuegen (Knopf oder Strg+V), entfernen.
-// Danach kommt immer das Zuschneide-Fenster (cropper.js).
+// Danach kommt das Zuschneide-Fenster (cropper.js). Ausnahme: GIFs bleiben unveraendert,
+// damit sie animiert bleiben (opts.gif laedt sie hoch und liefert den Link).
 
 import { t } from './i18n.js';
 import { h, toast } from './util.js';
@@ -28,21 +29,42 @@ function imageFromPaste(e) {
   return null;
 }
 
+export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
+const OK_TYPES = IMAGE_ACCEPT.split(',');
+
 /**
- * opts: { label, w, h, round, title, onPick(dataUrl), onRemove() }
+ * opts: { label, w, h, round, title, onPick(src), onRemove(), gif?: async file => src }
  * Liefert { el, use(file) }.
  */
 export function imagePicker(opts) {
+  let busy = false;
   async function use(file) {
+    if (busy || !file) return;
+    if (!OK_TYPES.includes(file.type)) {
+      toast(t('Dieses Format geht nicht', 'This format isn\'t supported'), t('Erlaubt sind JPG, PNG, WebP und GIF.', 'Allowed are JPG, PNG, WebP and GIF.'));
+      return;
+    }
     try {
+      if (file.type === 'image/gif' && opts.gif) {
+        // GIF nicht zuschneiden, sonst waere es ein Standbild
+        busy = true;
+        pickLabel.classList.add('is-busy');
+        const src = await opts.gif(file);
+        if (src) opts.onPick(src);
+        toast(t('GIF übernommen', 'GIF added'), t('GIFs werden nicht zugeschnitten, sondern mittig angezeigt.', 'GIFs aren\'t cropped, they are shown centred.'));
+        return;
+      }
       const result = await cropImage(file, opts.w, opts.h, { round: opts.round, title: opts.title });
       if (result) opts.onPick(result);
     } catch (err) {
       toast(t('Bild nicht übernommen', 'Image not used'), err.message);
+    } finally {
+      busy = false;
+      pickLabel.classList.remove('is-busy');
     }
   }
   const input = h('input', {
-    type: 'file', accept: 'image/*', class: 'sr-only',
+    type: 'file', accept: IMAGE_ACCEPT, class: 'sr-only',
     onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await use(f); },
   });
   const paste = h('button', {
@@ -56,10 +78,15 @@ export function imagePicker(opts) {
       else toast(t('Einfügen per Knopf geht hier nicht', 'Paste button doesn\'t work here'), t('Kopier ein Bild und drück dann im Fenster Strg+V.', 'Copy an image, then press Ctrl+V in this window.'));
     },
   }, t('Einfügen', 'Paste'));
-  const el = h('div', { class: 'row-actions img-pick' },
-    h('label', { class: 'btn btn-small' }, opts.label, input),
-    paste,
-    h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: () => opts.onRemove() }, t('Entfernen', 'Remove')));
+  const pickLabel = h('label', { class: 'btn btn-small' }, opts.label, input);
+  const el = h('div', { class: 'img-pick-wrap' },
+    h('div', { class: 'row-actions img-pick' },
+      pickLabel,
+      paste,
+      h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: () => opts.onRemove() }, t('Entfernen', 'Remove'))),
+    h('small', { class: 'muted img-formats' }, opts.gif
+      ? t('JPG, PNG oder WebP (wird zugeschnitten) oder GIF bis 2 MB (bleibt animiert)', 'JPG, PNG or WebP (gets cropped) or GIF up to 2 MB (stays animated)')
+      : t('JPG, PNG, WebP oder GIF (wird zugeschnitten)', 'JPG, PNG, WebP or GIF (gets cropped)')));
   return { el, use };
 }
 

@@ -15,7 +15,7 @@ import { backupNow, backupInfo, listBackups, loadBackup, onBackupChange } from '
 import { IS_WEB } from '../env.js';
 import { connectedAccounts } from './providers.js';
 import { adminBadge } from './adminbadge.js';
-import { CLOUD_ENABLED, currentUser, myProfile, saveProfile, logout, deleteAccount, changePassword, changeEmail, setFirstPassword, blockedIds, unblockUser, germanError, initCloud, profilesById } from '../cloud.js';
+import { CLOUD_ENABLED, currentUser, myProfile, saveProfile, logout, deleteAccount, changePassword, changeEmail, setFirstPassword, blockedIds, unblockUser, germanError, initCloud, profilesById, uploadGif } from '../cloud.js';
 
 const AGE_LABEL = { u13: t('Unter 13', 'Under 13'), '13-15': '13 bis 15', '16-18': '16 bis 18', '19+': t('19 oder älter', '19 or older') };
 const PRIOR_LABEL = { none: t('Noch nie programmiert', 'Never programmed'), blocks: t('Blöcke, z. B. Scratch', 'Blocks, e.g. Scratch'), python: 'Python', cfamily: t('C++, C# oder Java', 'C++, C# or Java'), other: t('Andere Sprache', 'Another language') };
@@ -79,6 +79,8 @@ function openEditor() {
     return imagePicker({
       label, w, h: hgt, round: key === 'avatar',
       title: key === 'avatar' ? t('Profilbild zuschneiden', 'Crop profile picture') : t('Titelbild zuschneiden', 'Crop banner'),
+      // GIF bleibt animiert: mit Konto in den Speicher, ohne Konto im Browser
+      gif: file => uploadGif('u', currentUser()?.id, file),
       onPick: url => { draft[key] = url; paint(); },
       onRemove: () => { draft[key] = null; paint(); },
     });

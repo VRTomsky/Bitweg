@@ -8,6 +8,7 @@ import { chatBox, timeText } from './chatbox.js';
 import { personAvatar } from './friends.js';
 import { adminBadge } from './adminbadge.js';
 import { rowMenu } from './rowmenu.js';
+import { picEl, bgStyle, applyBg } from '../pic.js';
 import { imagePicker, pasteImagesInto } from '../imagepick.js';
 import {
   CLOUD_ENABLED, initCloud, currentUser, germanError, loadFriends, onLive,
@@ -29,7 +30,7 @@ function groupAvatar(profiles, size = 48) {
 /** Eigenes Gruppenbild, sonst die Profilbilder der Mitglieder */
 function groupPicture(info, others, size) {
   return info.avatar
-    ? h('img', { class: 'group-pic', src: info.avatar, alt: '', width: size, height: size, style: { width: `${size}px`, height: `${size}px` } })
+    ? picEl(info.avatar, { cls: 'group-pic', size })
     : groupAvatar(others, size);
 }
 
@@ -122,7 +123,7 @@ export function groupsSection(hasFriends, { admin = false, onChange = () => {} }
       const preview = last ? (last.body || (last.attachment ? (/^image\//.test(last.attachment.type) ? t('Bild', 'Image') : last.attachment.name) : '')) : t('Noch keine Nachrichten', 'No messages yet');
       list.append(h('li', {},
         h('a', { class: `group-row${unread ? ' is-unread' : ''}`, href: `#/gruppe/${g.id}` },
-          g.avatar ? h('img', { class: 'group-pic', src: g.avatar, alt: '', width: 44, height: 44 }) : h('span', { class: 'group-icon', html: icon('chat', 22) }),
+          g.avatar ? picEl(g.avatar, { cls: 'group-pic', size: 44 }) : h('span', { class: 'group-icon', html: icon('chat', 22) }),
           h('span', { class: 'group-text' }, h('b', {}, g.name), h('small', {}, preview)),
           h('span', { class: 'group-meta' }, last ? h('small', {}, timeText(last.created_at)) : null, unread ? h('i', { class: 'badge-dot is-inline' }, unread > 9 ? '9+' : unread) : null)),
         admin ? rowMenu([
@@ -143,10 +144,10 @@ function openGroupEditor(info, onChange) {
   const bannerPrev = h('div', { class: 'prof-banner is-small' });
   const avatarPrev = h('div', { class: 'edit-avatar' });
   function paint() {
-    bannerPrev.style.backgroundImage = draft.banner ? `url("${draft.banner}")` : '';
+    applyBg(bannerPrev, draft.banner);
     bannerPrev.classList.toggle('is-empty', !draft.banner);
     avatarPrev.replaceChildren(draft.avatar
-      ? h('img', { class: 'avatar', src: draft.avatar, alt: t('Vorschau Gruppenbild', 'Group picture preview'), width: 96, height: 96 })
+      ? picEl(draft.avatar, { size: 96, alt: t('Vorschau Gruppenbild', 'Group picture preview') })
       : h('span', { class: 'avatar is-bit', style: { width: '96px', height: '96px' }, html: bit({ size: 70 }) }));
   }
   function picker(label, w, hgt, key) {
@@ -254,7 +255,7 @@ async function openGroupDialog(info, onChange) {
   }, t('Hinzufügen', 'Add'));
 
   const card = h('div', { class: 'group-card' },
-    h('div', { class: 'prof-banner is-small', style: info.banner ? { backgroundImage: `url("${info.banner}")` } : null }),
+    h('div', { class: 'prof-banner is-small', style: info.banner ? bgStyle(info.banner) : null }),
     h('div', { class: 'group-card-body' },
       h('div', { class: 'group-card-top' },
         h('div', { class: 'group-card-pic' }, groupPicture(info, others, 84)),

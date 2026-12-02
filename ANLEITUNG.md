@@ -80,7 +80,7 @@ Pro Tag gibt es eine Datei, die letzten 14 bleiben erhalten. Wäre die neue Sich
 
 ## Profil
 
-Unter **Profil, Profil bearbeiten** stellst du Name, Benutzername, „Über mich“, Profilbild und Titelbild ein. Nach dem Hochladen öffnet sich ein Zuschneide-Fenster: Bild ziehen, mit Regler oder Mausrad zoomen (Tastatur: Pfeiltasten und Plus/Minus), „Übernehmen“. Bilder lassen sich auch mit Strg+V einfügen. Erlaubt sind JPG, PNG, WebP und GIF. **GIFs werden nicht zugeschnitten**, damit sie animiert bleiben (höchstens 2 MB, ohne Konto 1 MB); mit Konto liegen sie im Supabase-Speicher `media` (`09-gif-und-gruppen-loeschen.sql`).
+Unter **Profil, Profil bearbeiten** stellst du Name, Benutzername, „Über mich“, Profilbild und Titelbild ein. Nach dem Hochladen öffnet sich ein Zuschneide-Fenster: Bild ziehen, mit Regler oder Mausrad zoomen (Tastatur: Pfeiltasten und Plus/Minus), „Übernehmen“. Bilder lassen sich auch mit Strg+V einfügen. Erlaubt sind JPG, PNG, WebP und GIF. **GIFs** schneidet man genauso zu, sie bleiben aber animiert: Gespeichert wird das Original plus der Ausschnitt (`…gif#c=sx,sy,sw,sh`), angezeigt als Hintergrund mit passender Größe und Position (`app/js/pic.js`). Höchstens 2 MB, ohne Konto 1 MB; mit Konto liegen sie im Supabase-Speicher `media` (`09-…sql`, `10-gif-ausschnitt.sql`).
 
 Mit Konto zusätzlich:
 - **Anmelden mit:** Google (bzw. Apple) mit einem bestehenden E-Mail-Konto **verbinden** oder wieder trennen.
@@ -122,6 +122,12 @@ Mit Konto zusätzlich:
 - **Suchmaschinen:** `index.html` hat Titel, Beschreibung, Open-Graph-Vorschaubild (`img/og-image.png`), strukturierte Daten (JSON-LD) und einen Infotext für Crawler ohne JavaScript (für Besucher unsichtbar). Dazu `robots.txt`, `sitemap.xml` und die Google-Search-Console-Bestätigung.
 - **KI-Assistenten:** `llms.txt` beschreibt Bitweg kurz in Textform.
 - Suchmaschinen- und KI-Crawler bekommen immer die deutsche Fassung (`app/js/i18n.js`).
+
+## Gestaltungsregeln
+
+- **Text nie auf Füllungen legen:** Fortschrittsbalken bekommen ihre Zahl daneben (`progressBar()` in `app/js/util.js`), nicht hinein.
+- **Kontrast prüfen:** Text muss in hell und dunkel lesbar sein. Geprüft wird mit axe-core (Regel `color-contrast`) über alle Seiten. Bewusste Ausnahmen: das Logo, deko-Abzeichen und weiße fette Schrift auf den Markenfarben Grün, Blau und Rot (ca. 3,5:1).
+- **Kein seitliches Überstehen** von 320 bis 1280 px Breite.
 
 ## Neue Lektionen hinzufügen
 

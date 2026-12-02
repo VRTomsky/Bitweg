@@ -577,3 +577,33 @@ h1 .admin-badge { font-size: 12px; vertical-align: .35em; }
   .brand { font-size: 1.25rem; }
   .mobile-only .stat-chip { padding: 4px 3px; font-size: var(--text-sm); }
 }
+
+/* Bildwaehler: Hinweis auf erlaubte Formate */
+.img-pick-wrap { display: grid; gap: 6px; }
+.img-formats { font-size: var(--text-xs); }
+.img-pick .btn.is-busy { opacity: .6; pointer-events: none; }
+
+/* Drei-Punkte-Menue an Freunden und Gruppen (Admin) */
+.row-menu {
+  position: fixed; z-index: 200; min-width: 190px; padding: 6px;
+  border: var(--line) solid var(--rule); border-radius: var(--r3); background: var(--surface);
+  box-shadow: 0 var(--depth) 0 var(--rule), 0 12px 32px rgba(0, 0, 0, .18);
+  display: grid; gap: 2px;
+}
+.row-menu-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: var(--r2);
+  background: none; color: var(--ink); font: 700 var(--text-sm) var(--font-body); text-align: left; cursor: pointer;
+}
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--bg-2); outline: none; }
+.row-menu-item.is-danger { color: var(--coral-ink, var(--coral)); }
+.group-list > li { display: flex; align-items: center; gap: 4px; }
+.group-list > li > .group-row { flex: 1; min-width: 0; }
+.group-dialog .btn[hidden] { display: none; }
+/* Sehr schmale Handys: drei Knoepfe (Chat, Anfeuern, Menue) muessen neben den Namen passen */
+@media (max-width: 380px) {
+  .friend-actions .icon-btn, .group-list .row-menu-btn { width: 36px; height: 36px; }
+  .friend-actions { gap: 0; }
+}
+/* "Neu für dich": Knopf darf unter den Text rutschen, statt seitlich ueberzustehen */
+.nudges li { flex-wrap: wrap; }
+.nudges .nudge-text { min-width: 0; flex: 1 1 160px; }

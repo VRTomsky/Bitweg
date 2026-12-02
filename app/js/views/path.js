@@ -122,7 +122,9 @@ function renderUnit(course, unit, unitIndex, states, startIndex) {
           h('h3', {}, lesson.title),
           h('p', {}, t(`Lektion ${i + 1} von ${lessons.length} · ${exerciseCount(lesson)} Übungen`, `Lesson ${i + 1} of ${lessons.length} · ${exerciseCount(lesson)} exercises`)),
           h('p', { class: 'pop-goal' }, lesson.goal),
-          h('a', { class: 'btn btn-pop', href: `#/lektion/${lesson.id}` }, status === 'current' ? t('Los geht’s', 'Let’s go') : rec ? t('Üben mit neuen Aufgaben', 'Practice with new tasks') : t('Starten', 'Start')),
+          status !== 'current' && rec
+            ? h('a', { class: 'btn btn-pop has-sub', href: `#/lektion/${lesson.id}` }, h('span', {}, t('Nochmal üben', 'Practise again')), h('small', {}, t('mit neuen Aufgaben', 'with new tasks')))
+            : h('a', { class: 'btn btn-pop', href: `#/lektion/${lesson.id}` }, status === 'current' ? t('Los geht’s', 'Let’s go') : t('Starten', 'Start')),
           rec?.done ? h('a', { class: 'btn btn-pop is-gold', href: `#/lektion/${lesson.id}/gold` }, isGold ? t('Gold nochmal', 'Gold again') : t('Gold holen', 'Get gold')) : null,
           rec?.done ? h('p', { class: 'pop-note' }, isGold ? t(`Golden seit ${new Date(rec.gold).toLocaleDateString(locale())} · ${rec.done}x geschafft`, `Gold since ${new Date(rec.gold).toLocaleDateString(locale())} · done ${rec.done}x`) : t(`${rec.done}x geschafft · Gold: schwere neue Aufgaben, höchstens 1 Fehler`, `Done ${rec.done}x · Gold: hard new tasks, at most 1 mistake`)) : null,
         ];

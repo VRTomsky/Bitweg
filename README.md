@@ -68,7 +68,7 @@ Mehr auf [bitweg.de/ueber.html](https://bitweg.de/ueber.html).
 | [`ANLEITUNG.md`](ANLEITUNG.md) | Bedienung, wie Code geprüft wird, Technik, Aufbau des Codes, neue Lektionen schreiben |
 | [`LEHRPLAN.md`](LEHRPLAN.md) | Alle Abschnitte, Lektionen, Projekte und freie Aufgaben |
 | [`EINRICHTEN.md`](EINRICHTEN.md) | Supabase einrichten (Konten, Chat, Gruppen, Google-Login), Einstellungen für eine Klasse |
-| `supabase/*.sql` | Datenbank: Tabellen und Zugriffsregeln, in der Reihenfolge der Nummern ausführen |
+| `supabase/*.sql` | Datenbank: Tabellen und Zugriffsregeln, in der Reihenfolge der Nummern ausführen (Übersicht in `EINRICHTEN.md`) |
 
 ## Datenschutz
 

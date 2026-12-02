@@ -80,7 +80,7 @@ Pro Tag gibt es eine Datei, die letzten 14 bleiben erhalten. Wäre die neue Sich
 
 ## Profil
 
-Unter **Profil, Profil bearbeiten** stellst du Name, Benutzername, „Über mich“, Profilbild und Titelbild ein. Nach dem Hochladen öffnet sich ein Zuschneide-Fenster: Bild ziehen, mit Regler oder Mausrad zoomen (Tastatur: Pfeiltasten und Plus/Minus), „Übernehmen“. Bilder lassen sich auch mit Strg+V einfügen.
+Unter **Profil, Profil bearbeiten** stellst du Name, Benutzername, „Über mich“, Profilbild und Titelbild ein. Nach dem Hochladen öffnet sich ein Zuschneide-Fenster: Bild ziehen, mit Regler oder Mausrad zoomen (Tastatur: Pfeiltasten und Plus/Minus), „Übernehmen“. Bilder lassen sich auch mit Strg+V einfügen. Erlaubt sind JPG, PNG, WebP und GIF. **GIFs werden nicht zugeschnitten**, damit sie animiert bleiben (höchstens 2 MB, ohne Konto 1 MB); mit Konto liegen sie im Supabase-Speicher `media` (`09-gif-und-gruppen-loeschen.sql`).
 
 Mit Konto zusätzlich:
 - **Anmelden mit:** Google (bzw. Apple) mit einem bestehenden E-Mail-Konto **verbinden** oder wieder trennen.
@@ -113,6 +113,7 @@ Mit Konto zusätzlich:
   - Blockieren beendet die Freundschaft und macht sich gegenseitig unsichtbar.
   - Meldungen landen in der Tabelle `reports`.
   - Eigene Nachrichten, Bilder und Dateien kann jeder löschen (für alle). Der Admin (Tabelle `app_admins`, nur über den SQL Editor) kann seine Chats mit einer Person komplett leeren.
+  - Der Admin hat auf der Freunde-Seite neben jedem Freund und jeder Gruppe ein Drei-Punkte-Menü (`views/rowmenu.js`): Profil, Chat leeren, Freund entfernen, Gruppe verlassen, Gruppe löschen. Gruppen löschen können der Gründer und der Admin.
 - **Testen ohne Supabase:** `?web&mock` an die Adresse hängen. Dann läuft eine Attrappe mit erfundenen Test-Nutzern (`cloud-mock.js`) nur im Browser. Konten mit „admin“ im Benutzernamen sind dort Admin.
 
 ## Rechtliches, Google und KI-Assistenten

@@ -469,7 +469,9 @@ code, kbd, pre, textarea, .mono {
 .pop h3 { font-size: var(--text-lg); margin-bottom: var(--s1); position: relative; }
 .pop p { font-size: var(--text-sm); position: relative; }
 .pop .pop-goal { opacity: .9; margin-bottom: var(--s4); }
-.btn-pop { --b-bg: #fff; --b-fg: var(--u); --b-edge: rgba(0, 0, 0, .18); --b-border: #fff; width: 100%; position: relative; }
+.btn-pop { --b-bg: #fff; --b-fg: #22303A; --b-edge: rgba(0, 0, 0, .18); --b-border: #fff; width: 100%; position: relative; font-size: var(--text-sm); letter-spacing: .04em; }
+.btn-pop.has-sub { flex-direction: column; gap: 0; line-height: 1.15; padding-top: 8px; padding-bottom: 8px; }
+.btn-pop.has-sub small { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: #5E6B75; }
 
 .roadmap, .course-end {
   max-width: 600px;

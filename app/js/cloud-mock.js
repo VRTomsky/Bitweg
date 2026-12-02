@@ -247,6 +247,15 @@ export function createMockBackend() {
       else if (g && g.owner === userId) g.owner = rest[0].user_id;
       save();
     },
+    async deleteGroup(gid) {
+      const g = db.groups.find(x => x.id === gid);
+      if (!g || (g.owner !== uid() && !(adminNow() && db.groupMembers.some(m => m.group_id === gid && m.user_id === uid())))) throw new Error('delete_not_allowed');
+      db.groups = db.groups.filter(x => x.id !== gid);
+      db.groupMembers = db.groupMembers.filter(m => m.group_id !== gid);
+      db.groupMessages = db.groupMessages.filter(m => m.group_id !== gid);
+      save();
+      return delay();
+    },
     async updateGroup(gid, fields) {
       const g = db.groups.find(x => x.id === gid);
       const m = db.groupMembers.find(x => x.group_id === gid && x.user_id === uid());

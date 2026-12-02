@@ -16,6 +16,10 @@ const LIGHT = 'id,username,name,avatar,xp,streak,last_active,summary';
 const FULL = `${LIGHT},bio,banner,created_at`;
 export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const IMG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+// Animierte GIFs liegen im oeffentlichen Speicher "media" (supabase/09-gif-und-gruppen-loeschen.sql)
+const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/media/`;
+const MEDIA_RE = new RegExp(`^${MEDIA_BASE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}[ug]/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}\\.gif$`);
+export const GIF_MAX = 2 * 1024 * 1024;
 
 const MOCK = new URLSearchParams(location.search).has('mock');
 const OAUTH_KEY = 'bitweg.oauth';             // Rueckkehr von Google/Apple erwartet
@@ -37,8 +41,11 @@ export function onCloudChange(fn) { listeners.add(fn); return () => listeners.de
 export function onLive(fn) { liveListeners.add(fn); return () => liveListeners.delete(fn); }
 const emit = () => listeners.forEach(l => l({ user, me, counts }));
 
-/** Sicheres Bild aus der Datenbank (nur JPEG als data-URL) */
-export const safeImg = src => (typeof src === 'string' && IMG_RE.test(src) ? src : null);
+/** Sicheres Bild: zugeschnittenes JPEG als data-URL oder ein GIF aus unserem Speicher "media".
+ *  In der Test-Attrappe (?mock) auch GIFs als data-URL, die gibt es dort ohne Speicher. */
+export const safeImg = src => (typeof src === 'string' && (IMG_RE.test(src) || (SUPABASE_URL && MEDIA_RE.test(src)) || (MOCK && /^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(src))) ? src : null);
+/** Ist das ein animiertes Bild (GIF)? */
+export const isGifImage = src => typeof src === 'string' && (/\.gif$/.test(src) || src.startsWith('data:image/gif'));
 
 /* ================================================================ Fehlermeldungen */
 
@@ -183,6 +190,17 @@ async function supabaseBackend() {
     async getProfile(id) { return must(await sb.from('profiles').select(FULL).eq('id', id).maybeSingle()); },
     async getProfileByUsername(username) { return must(await sb.from('profiles').select(FULL).eq('username', username).maybeSingle()); },
     async updateProfile(fields) { must(await sb.from('profiles').update(fields).eq('id', uid())); },
+    /** GIF unveraendert in den Speicher "media" (kind 'u' = eigenes Profil, 'g' = Gruppe). Liefert den Link. */
+    async uploadMedia(kind, id, file) {
+      const rand = Math.random().toString(36).slice(2, 8);
+      const path = `${kind}/${id}/${Date.now()}-${rand}.gif`;
+      must(await sb.storage.from('media').upload(path, file, { contentType: 'image/gif', upsert: false, cacheControl: '31536000' }));
+      return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+    },
+    async deleteMedia(url) {
+      if (!url?.startsWith(MEDIA_BASE)) return;
+      await sb.storage.from('media').remove([url.slice(MEDIA_BASE.length)]).catch(() => {});
+    },
     async search(q) {
       const clean = q.toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (clean.length < 2) return [];
@@ -292,6 +310,11 @@ async function supabaseBackend() {
     },
     async createGroup(name) { return must(await sb.from('groups').insert({ name, owner: uid() }).select('id,name,owner,created_at').single()); },
     async addGroupMembers(gid, ids) { if (ids.length) must(await sb.from('group_members').insert(ids.map(user_id => ({ group_id: gid, user_id, added_by: uid() })))); },
+    /** Ganze Gruppe loeschen (Gruender oder Bitweg-Admin, siehe 09-gif-und-gruppen-loeschen.sql) */
+    async deleteGroup(gid) {
+      const rows = must(await sb.from('groups').delete().eq('id', gid).select('id'));
+      if (!rows.length) throw new Error('delete_not_allowed');
+    },
     async removeGroupMember(gid, userId) { must(await sb.from('group_members').delete().eq('group_id', gid).eq('user_id', userId)); },
     async groupMessages(gid, limit = 200) {
       const rows = must(await sb.from('group_messages').select('id,group_id,sender,body,attachment,created_at').eq('group_id', gid).order('created_at', { ascending: false }).limit(limit));
@@ -847,6 +870,31 @@ export async function deleteAccount() {
   emit();
 }
 
+/**
+ * Animiertes GIF als Profil- oder Gruppenbild. kind 'u' (eigenes Profil) oder 'g' (Gruppe, id = Gruppe).
+ * Mit Konto: unveraendert in den Speicher, Ergebnis ist ein Link. Ohne Konto: data-URL nur im Browser.
+ */
+export async function uploadGif(kind, id, file) {
+  if (file.type !== 'image/gif') throw new Error(t('Das ist kein GIF.', 'That\'s not a GIF.'));
+  if (file.size > GIF_MAX) throw new Error(t(`Das GIF ist zu groß (${(file.size / 1048576).toFixed(1)} MB). Höchstens 2 MB.`, `The GIF is too large (${(file.size / 1048576).toFixed(1)} MB). At most 2 MB.`));
+  if (!user || MOCK) {
+    // ohne Konto: im Browser behalten (der Speicher dort ist klein, darum hoechstens 1 MB)
+    if (!MOCK && file.size > 1024 * 1024) throw new Error(t('Ohne Konto geht ein GIF bis 1 MB. Mit Konto bis 2 MB.', 'Without an account a GIF can be up to 1 MB. With an account up to 2 MB.'));
+    return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = () => reject(new Error('read')); r.readAsDataURL(file); });
+  }
+  try {
+    return await (await need()).uploadMedia(kind, id, file);
+  } catch (err) {
+    if (/bucket|not found|row-level|violates|mime/i.test(String(err?.message))) throw new Error(t('GIFs sind noch nicht eingerichtet (supabase/09-gif-und-gruppen-loeschen.sql).', 'GIFs are not set up yet (supabase/09-gif-und-gruppen-loeschen.sql).'));
+    throw err;
+  }
+}
+/** Altes GIF im Speicher aufraeumen, wenn es ersetzt wurde (Fehler egal) */
+export async function removeOldGif(oldUrl, newUrl) {
+  if (!oldUrl || oldUrl === newUrl || !oldUrl.startsWith?.(MEDIA_BASE) || MOCK || !api) return;
+  try { await api.deleteMedia(oldUrl); } catch { /* egal */ }
+}
+
 /** Profil aus dem Editor speichern (Benutzername wird auf Vergabe geprueft) */
 export async function saveProfile(fields) {
   const a = await need();
@@ -860,8 +908,11 @@ export async function saveProfile(fields) {
     avatar: safeImg(fields.avatar),
     banner: safeImg(fields.banner),
   };
+  const old = { avatar: me?.avatar, banner: me?.banner };
   await a.updateProfile(send);
   me = { ...me, ...send };
+  removeOldGif(old.avatar, send.avatar);
+  removeOldGif(old.banner, send.banner);
   emit();
 }
 
@@ -1107,6 +1158,14 @@ export async function groupDetails(gid) {
 export async function addGroupMembers(gid, ids) { await (await need()).addGroupMembers(gid, ids); }
 export async function removeGroupMember(gid, userId) { await (await need()).removeGroupMember(gid, userId); refreshCounts(); }
 export async function leaveGroup(gid) { await (await need()).removeGroupMember(gid, user.id); refreshCounts(); }
+/** Gruppe fuer alle loeschen: Gruender oder Bitweg-Admin. Nachrichten und Mitglieder verschwinden mit. */
+export async function deleteGroup(gid) {
+  try { await (await need()).deleteGroup(gid); } catch (err) {
+    if (/delete_not_allowed|permission denied/i.test(String(err?.message))) throw new Error(t('Löschen dürfen nur der Gründer und der Admin. Falls du das bist: supabase/09-gif-und-gruppen-loeschen.sql ausführen.', 'Only the founder and the admin can delete it. If that\'s you: run supabase/09-gif-und-gruppen-loeschen.sql.'));
+    throw err;
+  }
+  refreshCounts();
+}
 /** Name, Bio, Gruppenbild und Banner (Bilder als verkleinerte JPEG-data-URL wie beim Profil) */
 export async function updateGroupProfile(gid, { name, bio, avatar, banner }) {
   const clean = String(name || '').trim().slice(0, 40);

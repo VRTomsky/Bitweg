@@ -170,3 +170,15 @@ export function readImage(file, w, h, quality = 0.85) {
     img.src = url;
   });
 }
+
+/**
+ * Fortschrittsbalken mit Beschriftung DANEBEN (nicht im Balken): so bleibt die Zahl
+ * auf jeder Fuellfarbe und in hell wie dunkel lesbar. pct 0-100, cls z. B. 'is-accent'.
+ */
+export function progressBar(pct, label, { cls = '', style = null } = {}) {
+  const value = Math.max(0, Math.min(100, Math.round(pct)));
+  return h('div', { class: 'qbar-row', style },
+    h('div', { class: `qbar ${cls}`.trim(), role: 'progressbar', 'aria-valuenow': String(value), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': label },
+      h('span', { style: { width: `${value}%` } })),
+    h('b', { class: 'qbar-label' }, label));
+}

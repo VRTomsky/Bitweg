@@ -1,7 +1,7 @@
 // Lernpfad: farbige Abschnitts-Banner, runde Lektions-Knoten im Zickzack, Abschnittstest am Ende
 
 import { t, locale } from '../i18n.js';
-import { h, md, showModal } from '../util.js';
+import { h, md, showModal, progressBar } from '../util.js';
 import { icon, solidIcon } from '../icons.js';
 import { bit } from '../mascot.js';
 import { store } from '../store.js';
@@ -261,7 +261,7 @@ export function renderPath(main) {
         h('p', {}, finished
           ? t('Jetzt kommt der wichtigste Teil: selbst bauen. Projekte und freie Aufgaben machen aus Wissen echtes Können.', 'Now comes the most important part: building things yourself. Projects and free tasks turn knowledge into real skill.')
           : t(`Lektionen geben dir die Bausteine. Profi wirst du, wenn du mit Projekten und freien Aufgaben eigene ${course.name}-Programme schreibst.`, `Lessons give you the building blocks. You become a pro when you write your own ${course.name} programs in projects and free tasks.`)),
-        h('div', { class: 'qbar is-accent', style: { margin: 'var(--s3) 0' } }, h('span', { style: { width: `${pro}%` } }), h('b', {}, `${pro} %`)),
+        progressBar(pro, `${pro} %`, { cls: 'is-accent', style: { margin: 'var(--s3) 0' } }),
         h('p', { class: 'muted' }, t(`Lektionen ${prog.done}/${prog.total} · Projekte ${doneP}/${projects.length} · Freie Aufgaben ${doneC}/${challenges.length}`, `Lessons ${prog.done}/${prog.total} · Projects ${doneP}/${projects.length} · Free tasks ${doneC}/${challenges.length}`)),
         h('a', { class: 'btn btn-go btn-small', href: '#/projekte' }, t('Zu den Projekten', 'Go to projects')))));
   }

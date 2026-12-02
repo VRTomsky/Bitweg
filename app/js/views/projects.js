@@ -1,7 +1,7 @@
 // Projekte (echte Programme in mehreren Etappen) und freie Aufgaben (nur Beschreibung, versteckte Testfaelle)
 
 import { t, locale } from '../i18n.js';
-import { h, md, inline, toast, confirmDialog } from '../util.js';
+import { h, md, inline, toast, confirmDialog, progressBar } from '../util.js';
 import { icon, solidIcon } from '../icons.js';
 import { bit } from '../mascot.js';
 import { store } from '../store.js';
@@ -87,7 +87,7 @@ export function renderProjects(main) {
       h('h3', {}, p.title),
       h('p', {}, p.summary),
       open
-        ? h('div', { class: 'qbar' }, h('span', { style: { width: `${pct}%` } }), h('b', {}, rec?.done ? 'fertig' : `${rec?.step || 0} / ${p.steps.length}`))
+        ? progressBar(pct, rec?.done ? t('fertig', 'done') : `${rec?.step || 0} / ${p.steps.length}`)
         : h('p', { class: 'proj-lock' }, t(`Frei nach ${unitLabel(lang, p.unlockAfter)}`, `Unlocked after ${unitLabel(lang, p.unlockAfter)}`)));
       return card;
     }))));

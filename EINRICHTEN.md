@@ -17,6 +17,7 @@ Jede Datei einmal im Supabase **SQL Editor** ausführen (**New query**, Inhalt e
 | `07-admin-abzeichen.sql` | Rotes ADMIN neben dem Namen | 11 |
 | `08-klassen.sql` | Gruppen bis 60 Mitglieder (ganze Klasse) | 12 |
 | `09-gif-und-gruppen-loeschen.sql` | Animierte GIFs als Profil-/Titel-/Gruppenbild, Gründer und Admin können Gruppen löschen | 13 |
+| `10-gif-ausschnitt.sql` | Gewählter Ausschnitt bei GIFs (Zuschneiden wie bei Fotos) | 13 |
 
 Außerdem im Dashboard: Anmelde-Einstellungen (Schritt 3), Google-Login (Schritt 8), Einstellungen für eine Schulklasse (Schritt 12).
 
@@ -209,6 +210,8 @@ Erst nach Schritt 7 und 10 ausführen. **SQL Editor**, **New query**, Inhalt von
 - **Gruppen löschen:** der Gründer und der Bitweg-Admin (wenn er Mitglied ist). Für den Admin gibt es auf der Freunde-Seite neben jedem Freund und jeder Gruppe ein Drei-Punkte-Menü (Chat leeren, Freund entfernen, Gruppe verlassen, Gruppe löschen).
 
 Ohne 09 zeigt die App beim GIF-Hochladen bzw. Gruppe-Löschen einen Hinweis, sonst läuft alles weiter.
+
+Danach `supabase/10-gif-ausschnitt.sql` ausführen: GIFs lassen sich dann wie Fotos zuschneiden. Gespeichert wird das Original-GIF plus der gewählte Ausschnitt (`…gif#c=…`), angezeigt per CSS, damit es animiert bleibt.
 
 ## E-Mail und Passwort ändern
 

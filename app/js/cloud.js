@@ -18,7 +18,10 @@ export const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const IMG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 // Animierte GIFs liegen im oeffentlichen Speicher "media" (supabase/09-gif-und-gruppen-loeschen.sql)
 const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/media/`;
-const MEDIA_RE = new RegExp(`^${MEDIA_BASE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}[ug]/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}\\.gif$`);
+// optional mit gewaehltem Ausschnitt "#c=sx,sy,sw,sh" (siehe pic.js)
+const CROP_RE = '(#c=[0-9.]{1,7},[0-9.]{1,7},[0-9.]{1,7},[0-9.]{1,7})?';
+const MEDIA_RE = new RegExp(`^${MEDIA_BASE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}[ug]/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,80}\\.gif${CROP_RE}$`);
+const MOCK_GIF_RE = new RegExp(`^data:image/gif;base64,[A-Za-z0-9+/=]+${CROP_RE}$`);
 export const GIF_MAX = 2 * 1024 * 1024;
 
 const MOCK = new URLSearchParams(location.search).has('mock');
@@ -43,9 +46,9 @@ const emit = () => listeners.forEach(l => l({ user, me, counts }));
 
 /** Sicheres Bild: zugeschnittenes JPEG als data-URL oder ein GIF aus unserem Speicher "media".
  *  In der Test-Attrappe (?mock) auch GIFs als data-URL, die gibt es dort ohne Speicher. */
-export const safeImg = src => (typeof src === 'string' && (IMG_RE.test(src) || (SUPABASE_URL && MEDIA_RE.test(src)) || (MOCK && /^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(src))) ? src : null);
+export const safeImg = src => (typeof src === 'string' && (IMG_RE.test(src) || (SUPABASE_URL && MEDIA_RE.test(src)) || (MOCK && MOCK_GIF_RE.test(src))) ? src : null);
 /** Ist das ein animiertes Bild (GIF)? */
-export const isGifImage = src => typeof src === 'string' && (/\.gif$/.test(src) || src.startsWith('data:image/gif'));
+export const isGifImage = src => typeof src === 'string' && (/\.gif(#|$)/.test(src) || src.startsWith('data:image/gif'));
 
 /* ================================================================ Fehlermeldungen */
 
@@ -891,8 +894,9 @@ export async function uploadGif(kind, id, file) {
 }
 /** Altes GIF im Speicher aufraeumen, wenn es ersetzt wurde (Fehler egal) */
 export async function removeOldGif(oldUrl, newUrl) {
-  if (!oldUrl || oldUrl === newUrl || !oldUrl.startsWith?.(MEDIA_BASE) || MOCK || !api) return;
-  try { await api.deleteMedia(oldUrl); } catch { /* egal */ }
+  const file = u => String(u || '').split('#')[0];   // nur der Ausschnitt geaendert = dieselbe Datei
+  if (!oldUrl || file(oldUrl) === file(newUrl) || !oldUrl.startsWith?.(MEDIA_BASE) || MOCK || !api) return;
+  try { await api.deleteMedia(file(oldUrl)); } catch { /* egal */ }
 }
 
 /** Profil aus dem Editor speichern (Benutzername wird auf Vergabe geprueft) */

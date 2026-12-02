@@ -14,6 +14,7 @@ import { imagePicker, pasteImagesInto } from '../imagepick.js';
 import { backupNow, backupInfo, listBackups, loadBackup, onBackupChange } from '../backup.js';
 import { IS_WEB } from '../env.js';
 import { connectedAccounts } from './providers.js';
+import { picEl, bgStyle, applyBg } from '../pic.js';
 import { adminBadge } from './adminbadge.js';
 import { CLOUD_ENABLED, currentUser, myProfile, saveProfile, logout, deleteAccount, changePassword, changeEmail, setFirstPassword, blockedIds, unblockUser, germanError, initCloud, profilesById, uploadGif } from '../cloud.js';
 
@@ -25,7 +26,7 @@ const LEVEL_LABEL = ['', 'neu', t('ein paar Befehle', 'a few commands'), t('einf
 export function avatarEl(size = 120, cls = '') {
   const p = store.state.profile;
   return p.avatar
-    ? h('img', { class: `avatar ${cls}`, src: p.avatar, alt: p.name ? t(`Profilbild von ${p.name}`, `Profile picture of ${p.name}`) : t('Profilbild', 'Profile picture'), width: size, height: size })
+    ? picEl(p.avatar, { cls: `avatar ${cls}`, size, alt: p.name ? t(`Profilbild von ${p.name}`, `Profile picture of ${p.name}`) : t('Profilbild', 'Profile picture') })
     : h('span', { class: `avatar is-bit ${cls}`, style: { width: `${size}px`, height: `${size}px` }, html: bit({ size: Math.round(size * 0.72), mood: 'happy', label: t('Kein Profilbild', 'No profile picture') }) });
 }
 
@@ -40,7 +41,7 @@ function profileHeader() {
   const s = store.state;
   const p = s.profile;
   const lvl = levelInfo(s.xp);
-  const banner = h('div', { class: 'prof-banner', style: p.banner ? { backgroundImage: `url("${p.banner}")` } : null },
+  const banner = h('div', { class: 'prof-banner', style: p.banner ? bgStyle(p.banner) : null },
     p.banner ? null : h('span', { class: 'prof-banner-empty' }, t('Kein Titelbild', 'No banner')));
   return h('section', { class: 'prof-card' },
     banner,
@@ -69,10 +70,10 @@ function openEditor() {
   const bannerPrev = h('div', { class: 'prof-banner is-small' });
   const avatarPrev = h('div', { class: 'edit-avatar' });
   function paint() {
-    bannerPrev.style.backgroundImage = draft.banner ? `url("${draft.banner}")` : '';
+    applyBg(bannerPrev, draft.banner);
     bannerPrev.classList.toggle('is-empty', !draft.banner);
     avatarPrev.innerHTML = '';
-    avatarPrev.append(draft.avatar ? h('img', { class: 'avatar', src: draft.avatar, alt: t('Vorschau Profilbild', 'Profile picture preview'), width: 96, height: 96 }) : h('span', { class: 'avatar is-bit', style: { width: '96px', height: '96px' }, html: bit({ size: 70 }) }));
+    avatarPrev.append(draft.avatar ? picEl(draft.avatar, { size: 96, alt: t('Vorschau Profilbild', 'Profile picture preview') }) : h('span', { class: 'avatar is-bit', style: { width: '96px', height: '96px' }, html: bit({ size: 70 }) }));
   }
 
   function picker(label, w, hgt, key) {

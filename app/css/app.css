@@ -74,7 +74,7 @@ code, kbd, pre, textarea, .mono {
 
 .btn {
   --b-bg: var(--surface);
-  --b-fg: var(--sky);
+  --b-fg: var(--sky-ink);   /* dunkleres Blau: auf Weiss gut lesbar (Kontrast) */
   --b-edge: var(--rule);
   --b-border: var(--rule);
   display: inline-flex;
@@ -974,3 +974,22 @@ dialog.crop-dialog .row-actions .btn { width: auto; }
 /* Text fuer Suchmaschinen und Browser ohne JavaScript; die App ersetzt ihn sofort */
 .static-intro { max-width: 680px; margin: 0 auto; padding: 40px 16px; line-height: 1.6; }
 .static-intro h1 { font-family: Fredoka, Nunito, system-ui, sans-serif; font-size: 2rem; line-height: 1.2; }
+
+/* Bild mit gespeichertem Ausschnitt (animiertes GIF, siehe pic.js) */
+.is-cropped { display: inline-block; background-color: var(--bg-2); background-repeat: no-repeat; flex: none; }
+.avatar.is-cropped { display: block; }
+
+/* Fortschrittsbalken mit Zahl daneben (util.js progressBar): immer lesbar, egal welche Farbe */
+.qbar-row { display: flex; align-items: center; gap: var(--s2); }
+.qbar-row > .qbar { flex: 1; min-width: 40px; height: 14px; }
+.qbar-row > .qbar > span::after { margin-top: 3px; height: 3px; }
+.qbar-label { flex: none; font-size: 12px; font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quests li.is-done .qbar-label { color: var(--leaf-ink); }
+:root[data-theme="dark"] .quests li.is-done .qbar-label { color: #7BD86F; }
+
+/* Lesbarkeit (Kontrast nach WCAG, mit axe-core geprueft) */
+:root:not([data-theme="dark"]) .card-big.is-flame { color: #B5530C; }  /* orange Zahl "x Tage" */
+.unit-eyebrow, .unit-sum { opacity: 1; }                          /* Texte auf farbigen Bannern nicht durchsichtig */
+.prof-banner-empty { color: var(--ink-2); opacity: 1; }
+:root:not([data-theme="dark"]) .unit[data-state="locked"] .unit-banner { background: #5E5E5E; }
+.node-here { color: var(--sky-ink); }

@@ -6,6 +6,7 @@
 import { t } from './i18n.js';
 import { h, toast } from './util.js';
 import { cropImage } from './cropper.js';
+import { withCrop } from './pic.js';
 
 /** Bild aus der Zwischenablage per Clipboard-API. undefined = geht in diesem Browser nicht, null = kein Bild drin */
 async function clipboardImage() {
@@ -46,12 +47,14 @@ export function imagePicker(opts) {
     }
     try {
       if (file.type === 'image/gif' && opts.gif) {
-        // GIF nicht zuschneiden, sonst waere es ein Standbild
+        // GIF: Ausschnitt waehlen wie bei Fotos, aber nicht neu rendern (sonst Standbild).
+        // Gespeichert wird das Original-GIF plus Ausschnitt, angezeigt per CSS (pic.js).
+        const crop = await cropImage(file, opts.w, opts.h, { round: opts.round, title: opts.title, params: true });
+        if (!crop) return;
         busy = true;
         pickLabel.classList.add('is-busy');
         const src = await opts.gif(file);
-        if (src) opts.onPick(src);
-        toast(t('GIF übernommen', 'GIF added'), t('GIFs werden nicht zugeschnitten, sondern mittig angezeigt.', 'GIFs aren\'t cropped, they are shown centred.'));
+        if (src) opts.onPick(withCrop(src, crop));
         return;
       }
       const result = await cropImage(file, opts.w, opts.h, { round: opts.round, title: opts.title });
@@ -85,7 +88,7 @@ export function imagePicker(opts) {
       paste,
       h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: () => opts.onRemove() }, t('Entfernen', 'Remove'))),
     h('small', { class: 'muted img-formats' }, opts.gif
-      ? t('JPG, PNG oder WebP (wird zugeschnitten) oder GIF bis 2 MB (bleibt animiert)', 'JPG, PNG or WebP (gets cropped) or GIF up to 2 MB (stays animated)')
+      ? t('JPG, PNG, WebP oder GIF bis 2 MB (bleibt animiert)', 'JPG, PNG, WebP or GIF up to 2 MB (stays animated)')
       : t('JPG, PNG, WebP oder GIF (wird zugeschnitten)', 'JPG, PNG, WebP or GIF (gets cropped)')));
   return { el, use };
 }

@@ -1,5 +1,7 @@
 // Zuschneide-Fenster: Bild verschieben und zoomen, der Rahmen zeigt den fertigen Ausschnitt.
 // cropImage(file, breite, hoehe, { round, title }) liefert ein JPEG als data-URL oder null (abgebrochen).
+// Mit { params: true } (fuer GIFs) wird nichts gerendert: Ergebnis ist der Ausschnitt
+// { sx, sy, sw, sh } als Anteil der Bildbreite/-hoehe. So bleibt ein GIF animiert.
 
 import { t, locale } from './i18n.js';
 import { h, showModal } from './util.js';
@@ -17,7 +19,7 @@ function loadImage(file) {
   });
 }
 
-export async function cropImage(file, outW, outH, { round = false, title = t('Ausschnitt wählen', 'Choose the crop') } = {}) {
+export async function cropImage(file, outW, outH, { round = false, title = t('Ausschnitt wählen', 'Choose the crop'), params = false } = {}) {
   const { img, url } = await loadImage(file);
 
   return new Promise(resolve => {
@@ -108,6 +110,11 @@ export async function cropImage(file, outW, outH, { round = false, title = t('Au
       resolve(result);
     }
     function apply() {
+      if (params) {
+        const r = n => Math.round(Math.min(1, Math.max(0, n)) * 10000) / 10000;
+        finish({ sx: r(-x / scale / img.naturalWidth), sy: r(-y / scale / img.naturalHeight), sw: r(frameW / scale / img.naturalWidth), sh: r(frameH / scale / img.naturalHeight) });
+        return;
+      }
       const canvas = document.createElement('canvas');
       canvas.width = outW;
       canvas.height = outH;

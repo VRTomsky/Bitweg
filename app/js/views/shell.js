@@ -1,12 +1,13 @@
 // App-Rahmen: linke Leiste (Marke, Sprachwechsel, Navigation) und rechte Spalte (Kennzahlen, Tagesaufgaben, Stufe)
 
 import { t, locale } from '../i18n.js';
-import { h, dayKey, addDays, WEEKDAYS } from '../util.js';
+import { h, dayKey, addDays, WEEKDAYS, progressBar } from '../util.js';
 import { icon, solidIcon, langLogo } from '../icons.js';
 import { store } from '../store.js';
 import { COURSES, LANG_IDS } from '../content/index.js';
 import { uiLangButton } from './uilang.js';
 import { themeToggle } from './themetoggle.js';
+import { picEl } from '../pic.js';
 import { CLOUD_ENABLED, socialCounts, onCloudChange } from '../cloud.js';
 import { levelInfo, currentStreak, learnedToday, todayXp, nextBadge, dailyQuests } from '../gamification.js';
 
@@ -123,7 +124,7 @@ export function questCard() {
         h('span', { class: 'quest-icon', html: solidIcon(q.icon, 30) }),
         h('div', {},
           h('p', {}, q.text),
-          h('div', { class: 'qbar' }, h('span', { style: { width: `${pct}%` } }), h('b', {}, `${q.value} / ${q.max}`))));
+          progressBar(pct, `${q.value} / ${q.max}`)));
     })));
 }
 
@@ -164,7 +165,7 @@ export function renderShell(view) {
     h('nav', { class: 'nav', 'aria-label': t('Bereiche', 'Sections') },
       NAV.map(([id, label, ic]) => h('a', { href: `#/${id}`, 'aria-current': id === view ? 'page' : null },
         id === 'profil' && store.state.profile.avatar
-          ? h('img', { class: 'nav-icon nav-avatar', src: store.state.profile.avatar, alt: '', width: 30, height: 30 })
+          ? picEl(store.state.profile.avatar, { cls: 'nav-icon nav-avatar', size: 30 })
           : h('span', { class: 'nav-icon', html: solidIcon(ic, 30) }),
         h('span', { class: 'nav-label' }, label),
         id === 'freunde' ? h('i', { class: 'nav-badge', id: 'nav-friends-badge', hidden: true }) : null))));

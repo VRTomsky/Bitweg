@@ -2,10 +2,11 @@
 // fremde Profile (#/nutzer/name) und Nachrichten (#/chat/name)
 
 import { t, locale } from '../i18n.js';
-import { h, toast, confirmDialog, showModal } from '../util.js';
+import { h, toast, confirmDialog, showModal, progressBar } from '../util.js';
 import { icon, solidIcon, langLogo } from '../icons.js';
 import { adminBadge } from './adminbadge.js';
 import { rowMenu } from './rowmenu.js';
+import { picEl, bgStyle } from '../pic.js';
 import { bit } from '../mascot.js';
 import { chatBox } from './chatbox.js';
 import { groupsSection } from './groups.js';
@@ -26,7 +27,7 @@ import {
 export function personAvatar(p, size = 48) {
   const src = safeImg(p?.avatar);
   return src
-    ? h('img', { class: 'avatar', src, alt: '', width: size, height: size, loading: 'lazy' })
+    ? picEl(src, { size, attrs: { loading: 'lazy' } })
     : h('span', { class: 'avatar is-bit', style: { width: `${size}px`, height: `${size}px` }, html: bit({ size: Math.round(size * 0.72), mood: 'happy' }) });
 }
 
@@ -358,7 +359,7 @@ export async function renderUser(main, username) {
   const langs = Object.entries(s.langs || {});
   page.append(
     h('section', { class: 'prof-card' },
-      h('div', { class: 'prof-banner', style: banner ? { backgroundImage: `url("${banner}")` } : null }, banner ? null : h('span', { class: 'prof-banner-empty' }, '')),
+      h('div', { class: 'prof-banner', style: banner ? bgStyle(banner) : null }, banner ? null : h('span', { class: 'prof-banner-empty' }, '')),
       h('div', { class: 'prof-body' },
         h('div', { class: 'prof-avatar' }, personAvatar(p, 128)),
         h('div', { class: 'prof-id' },
@@ -383,7 +384,7 @@ export async function renderUser(main, username) {
           h('div', {},
             h('b', {}, COURSES[l]?.name || l),
             h('p', {}, t(`Abschnitt ${v.unit} von ${v.units}: ${v.unitTitle}`, `Unit ${v.unit} of ${v.units}: ${v.unitTitle}`)),
-            h('div', { class: 'qbar is-accent' }, h('span', { style: { width: `${Math.round((v.done / Math.max(1, v.total)) * 100)}%` } }), h('b', {}, t(`${v.done} / ${v.total} Lektionen`, `${v.done} / ${v.total} lessons`))),
+            progressBar((v.done / Math.max(1, v.total)) * 100, t(`${v.done} / ${v.total} Lektionen`, `${v.done} / ${v.total} lessons`), { cls: 'is-accent' }),
             h('small', { class: 'muted' }, `${v.xp} XP${v.gold ? ` · ${v.gold} ${t('Gold-Lektionen', 'gold lessons')}` : ''}${v.goldUnits ? ` · ${v.goldUnits} ${t('goldene Abschnitte', 'gold units')}` : ''}`)))))
         : h('p', { class: 'muted' }, t('Noch kein Kurs angefangen.', 'No course started yet.')),
       h('p', { class: 'muted social-note' }, t(`Diese Woche ${s.weekXp || 0} XP · längste Serie ${s.best || 0} Tage`, `This week ${s.weekXp || 0} XP · longest streak ${s.best || 0} days`))),

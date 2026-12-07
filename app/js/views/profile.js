@@ -13,7 +13,7 @@ import { GOALS } from '../personalize.js';
 import { imagePicker, pasteImagesInto } from '../imagepick.js';
 import { backupNow, backupInfo, listBackups, loadBackup, onBackupChange } from '../backup.js';
 import { IS_WEB } from '../env.js';
-import { connectedAccounts } from './providers.js';
+import { connectedAccounts, PROVIDER_NAME } from './providers.js';
 import { picEl, bgStyle, applyBg } from '../pic.js';
 import { adminBadge } from './adminbadge.js';
 import { CLOUD_ENABLED, currentUser, myProfile, saveProfile, logout, deleteAccount, changePassword, changeEmail, setFirstPassword, blockedIds, unblockUser, germanError, initCloud, profilesById, uploadGif } from '../cloud.js';
@@ -372,11 +372,11 @@ function accountSection() {
   return sec;
 }
 
-/** " · über Google" bzw. " · über Apple" hinter der E-Mail */
+/** " (über Google)", " (über Microsoft)" usw. hinter der E-Mail */
 function via(user) {
-  const p = (user.providers || []).find(x => x === 'google' || x === 'apple');
+  const p = (user.providers || []).find(x => PROVIDER_NAME[x]);
   if (!p) return null;
-  const name = p === 'google' ? 'Google' : 'Apple';
+  const name = PROVIDER_NAME[p];
   return h('span', { class: 'muted' }, t(` (über ${name})`, ` (via ${name})`));
 }
 
@@ -429,7 +429,7 @@ function openCredentials(kind) {
   },
   isPw ? null : h('label', { class: 'field' }, h('span', {}, t('Neue E-Mail-Adresse', 'New email address')), email,
     h('small', { class: 'muted' }, t(`Jetzt: ${currentUser()?.email || ''}`, `Now: ${currentUser()?.email || ''}`))),
-  first ? h('p', { class: 'muted' }, t('Du bist über Google bzw. Apple angemeldet. Mit einem Passwort kannst du dich zusätzlich mit deiner E-Mail einloggen.', 'You signed in with Google or Apple. With a password you can also log in with your email.')) : null,
+  first ? h('p', { class: 'muted' }, t('Du bist über Google, Microsoft oder ähnlich angemeldet. Mit einem Passwort kannst du dich zusätzlich mit deiner E-Mail einloggen.', 'You signed in with Google, Microsoft or similar. With a password you can also log in with your email.')) : null,
   first ? null : h('label', { class: 'field' }, h('span', {}, isPw ? t('Aktuelles Passwort', 'Current password') : t('Passwort zur Bestätigung', 'Password to confirm')), current),
   isPw ? h('label', { class: 'field' }, h('span', {}, t('Neues Passwort', 'New password')), next) : null,
   isPw ? h('label', { class: 'field' }, h('span', {}, t('Neues Passwort wiederholen', 'Repeat new password')), next2) : null,

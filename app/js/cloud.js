@@ -25,8 +25,11 @@ const MOCK_GIF_RE = new RegExp(`^data:image/gif;base64,[A-Za-z0-9+/=]+${CROP_RE}
 export const GIF_MAX = 2 * 1024 * 1024;
 
 const MOCK = new URLSearchParams(location.search).has('mock');
-const OAUTH_KEY = 'bitweg.oauth';             // Rueckkehr von Google/Apple erwartet
-export const PROVIDERS = ['google', 'apple'];
+const OAUTH_KEY = 'bitweg.oauth';             // Rueckkehr von Google, Microsoft & Co. erwartet
+// Reihenfolge = Reihenfolge der Knoepfe. 'azure' ist bei Supabase der Name fuer Microsoft.
+export const PROVIDERS = ['google', 'azure', 'apple', 'github', 'discord'];
+// Microsoft gibt die E-Mail nur heraus, wenn man ausdruecklich danach fragt
+const oauthOptions = provider => ({ redirectTo: redirect(), ...(provider === 'azure' ? { scopes: 'email' } : {}) });
 export const CLOUD_ENABLED = MOCK || Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 let api = null;           // Backend (echtes Supabase oder Test-Attrappe)
@@ -68,6 +71,7 @@ export function germanError(err) {
   if (/manual.?linking/i.test(m)) return t('Konten verbinden ist noch nicht eingeschaltet (Supabase: „Allow manual linking“).', 'Connecting accounts isn\'t switched on yet (Supabase: “Allow manual linking”).');
   if (/single_identity|at least 1 identity|only identity/i.test(m)) return t('Das ist deine einzige Anmeldung. Leg erst ein Passwort fest oder verbinde ein anderes Konto.', 'That\'s your only way to log in. Set a password or connect another account first.');
   if (/provider is not enabled|Unsupported provider/i.test(m)) return t('Diese Anmeldung ist gerade nicht eingeschaltet. Nimm E-Mail und Passwort.', 'This sign-in option isn\'t switched on right now. Use email and password.');
+  if (/email from external provider|missing email|no email/i.test(m)) return t('Der Anbieter hat keine bestätigte E-Mail-Adresse geschickt. Bestätige dort zuerst deine E-Mail oder nimm eine andere Anmeldung.', 'The provider didn\'t send a confirmed email address. Confirm your email there first or use another sign-in option.');
   if (/access_denied|user_cancel/i.test(m)) return t('Anmeldung abgebrochen.', 'Sign-in cancelled.');
   if (/reauthenticat/i.test(m)) return t('Aus Sicherheitsgründen: einmal aus- und wieder einloggen, dann nochmal versuchen.', 'For security: log out and back in once, then try again.');
   if (/same_password|different from the old/i.test(m)) return t('Das neue Passwort muss anders sein als das alte.', 'The new password must be different from the old one.');
@@ -146,9 +150,9 @@ async function supabaseBackend() {
       const ext = (await res.json()).external || {};
       return PROVIDERS.filter(p => ext[p] === true);
     },
-    /** Leitet zu Google bzw. Apple weiter, die Seite wird dabei verlassen */
+    /** Leitet zum Anbieter (Google, Microsoft, ...) weiter, die Seite wird dabei verlassen */
     async signInWith(provider) {
-      must(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: redirect() } }));
+      must(await sb.auth.signInWithOAuth({ provider, options: oauthOptions(provider) }));
       return { redirected: true };
     },
     /** Mit welchen Anbietern kann sich dieses Konto anmelden? (frisch vom Server) */
@@ -161,9 +165,9 @@ async function supabaseBackend() {
       const data = must(await withTimeout(sb.auth.getUserIdentities(), 15000));
       return (data.identities || []).map(i => i.provider);
     },
-    /** Google/Apple zum eingeloggten Konto hinzufuegen. Leitet weiter, die Seite wird verlassen. */
+    /** Anbieter zum eingeloggten Konto hinzufuegen. Leitet weiter, die Seite wird verlassen. */
     async linkWith(provider) {
-      must(await sb.auth.linkIdentity({ provider, options: { redirectTo: redirect() } }));
+      must(await sb.auth.linkIdentity({ provider, options: oauthOptions(provider) }));
       return { redirected: true };
     },
     async unlink(provider) {
@@ -743,7 +747,7 @@ export async function logout() {
 
 export async function sendReset(email) { await (await need()).resetPassword(email.trim()); }
 
-/** Eingeschaltete Anbieter (Google, Apple). Leere Liste, wenn keiner an ist oder der Server nicht antwortet. */
+/** Eingeschaltete Anbieter (Google, Microsoft, Apple, GitHub, Discord). Leere Liste, wenn keiner an ist oder der Server nicht antwortet. */
 let providerCache = null;
 export async function loginProviders() {
   if (!providerCache) {
@@ -756,7 +760,7 @@ export async function loginProviders() {
   return providerCache;
 }
 
-/** Mit Google oder Apple anmelden bzw. registrieren. Echt: Seite wird verlassen. Test-Attrappe: sofort eingeloggt. */
+/** Mit Google, Microsoft & Co. anmelden bzw. registrieren. Echt: Seite wird verlassen. Test-Attrappe: sofort eingeloggt. */
 export async function loginWith(provider) {
   if (!PROVIDERS.includes(provider)) throw new Error('unknown provider');
   const a = await need();

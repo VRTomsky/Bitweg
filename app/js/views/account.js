@@ -1,4 +1,4 @@
-// Konto: Registrieren, Einloggen (auch mit Google/Apple), Passwort vergessen, neues Passwort
+// Konto: Registrieren, Einloggen (auch mit Google, Microsoft, Apple, GitHub, Discord), Passwort vergessen, neues Passwort
 // Eigene Vollbild-Seite (wie die Einfuehrung), funktioniert auch vor der Einfuehrung.
 
 import { t, locale } from '../i18n.js';
@@ -8,48 +8,53 @@ import { uiLangButton } from './uilang.js';
 import { themeToggle } from './themetoggle.js';
 import { store } from '../store.js';
 import { CLOUD_ENABLED, USERNAME_RE, register, login, sendReset, setNewPassword, germanError, currentUser, initCloud, myProfile, loginProviders, loginWith, chooseUsername, takeReturnError, takeOAuthMode } from '../cloud.js';
-import { GOOGLE_SVG, APPLE_SVG, PROVIDER_NAME } from './providers.js';
+import { PROVIDER_ICON, PROVIDER_NAME } from './providers.js';
 
 
 // In-App-Browser (WhatsApp, Instagram, TikTok ...): Google erlaubt dort keine Anmeldung
 const IN_APP = /FBAN|FBAV|Instagram|WhatsApp|TikTok|musical_ly|Snapchat|Line\/|; wv\)/i.test(navigator.userAgent);
 
-/** Knoepfe "Weiter mit Google/Apple". Erscheinen nur, wenn der Anbieter in Supabase eingeschaltet ist. */
+/** Knoepfe "Weiter mit Google" usw. Erscheinen nur, wenn der Anbieter in Supabase eingeschaltet ist. */
 function socialLogin(mode) {
   const box = h('div', { class: 'auth-social', hidden: true });
   const err = errorBox();
-  const label = p => (p === 'google'
-    ? (mode === 'register' ? t('Mit Google registrieren', 'Sign up with Google') : t('Weiter mit Google', 'Continue with Google'))
-    : (mode === 'register' ? t('Mit Apple registrieren', 'Sign up with Apple') : t('Weiter mit Apple', 'Continue with Apple')));
+  const label = p => {
+    const name = PROVIDER_NAME[p];
+    return mode === 'register' ? t(`Mit ${name} registrieren`, `Sign up with ${name}`) : t(`Weiter mit ${name}`, `Continue with ${name}`);
+  };
   loginProviders().then(list => {
     if (!list.length) return;
+    // Ab 4 Anbietern: zwei Spalten, auf dem Knopf nur der Name (Vorleser hoeren den ganzen Satz)
+    const compact = list.length >= 4;
+    const shortLabel = p => (compact ? PROVIDER_NAME[p] : label(p));
     const buttons = list.map(p => {
-      const text = h('span', {}, label(p));
+      const text = h('span', {}, shortLabel(p));
       const btn = h('button', {
         type: 'button',
         class: `btn btn-social btn-${p}`,
+        'aria-label': compact ? label(p) : null,
         onclick: async () => {
           err.hidden = true;
           buttons.forEach(b => { b.disabled = true; });
-          text.textContent = t('Einen Moment ...', 'One moment ...');
+          text.textContent = compact ? t('Moment ...', 'Wait ...') : t('Einen Moment ...', 'One moment ...');
           try {
             const inPage = await loginWith(p);
             if (inPage) {
               if (location.hash === '#/konto/weiter') window.dispatchEvent(new HashChangeEvent('hashchange'));
               else location.hash = '#/konto/weiter';
             }
-            // sonst: Browser geht gerade zu Google bzw. Apple
+            // sonst: Browser geht gerade zum Anbieter
           } catch (ex) {
             showError(err, ex);
             buttons.forEach(b => { b.disabled = false; });
-            text.textContent = label(p);
+            text.textContent = shortLabel(p);
           }
         },
-      }, h('span', { class: 'btn-social-icon', html: p === 'google' ? GOOGLE_SVG : APPLE_SVG }), text);
+      }, h('span', { class: 'btn-social-icon', html: PROVIDER_ICON[p] }), text);
       return btn;
     });
-    box.append(...[...buttons, err,
-      IN_APP ? h('p', { class: 'auth-small muted' }, t('Tipp: In WhatsApp, Instagram oder TikTok klappt die Anmeldung mit Google oft nicht. Öffne die Seite dann zuerst im Browser (Menü, „Im Browser öffnen“).', 'Tip: inside WhatsApp, Instagram or TikTok, signing in with Google often doesn\'t work. Open the page in your browser first (menu, “Open in browser”).')) : null,
+    box.append(...[h('div', { class: `auth-social-list${compact ? ' is-compact' : ''}` }, buttons), err,
+      IN_APP ? h('p', { class: 'auth-small muted' }, t('Tipp: In WhatsApp, Instagram oder TikTok klappt die Anmeldung mit Google & Co. oft nicht. Öffne die Seite dann zuerst im Browser (Menü, „Im Browser öffnen“).', 'Tip: inside WhatsApp, Instagram or TikTok, signing in with Google often doesn\'t work. Open the page in your browser first (menu, “Open in browser”).')) : null,
       h('p', { class: 'auth-or' }, h('span', {}, t('oder mit E-Mail', 'or with email')))].filter(Boolean));
     box.hidden = false;
   });
@@ -259,7 +264,7 @@ function renderNewPassword() {
   pw.focus();
 }
 
-/** Zurueck von Google/Apple: eingeloggt? Dann ggf. Benutzernamen waehlen, sonst Fehler zeigen */
+/** Zurueck vom Anbieter (Google, Microsoft, ...): eingeloggt? Dann ggf. Benutzernamen waehlen, sonst Fehler zeigen */
 function renderFinish() {
   const u = currentUser();
   const mode = takeOAuthMode() || 'login';
@@ -288,7 +293,7 @@ function renderFinish() {
   done(t('Eingeloggt', 'Logged in'));
 }
 
-/** Neues Google/Apple-Konto: Benutzernamen bestaetigen oder aendern */
+/** Neues Konto ueber Google, Microsoft & Co.: Benutzernamen bestaetigen oder aendern */
 function renderChooseUsername() {
   const prof = myProfile() || {};
   const local = store.state.profile;

@@ -12,7 +12,7 @@ Jede Datei einmal im Supabase **SQL Editor** ausführen (**New query**, Inhalt e
 | `02-anhaenge.sql` | Bilder und Dateien im Chat | 5 |
 | `03-gruppen.sql` | Gruppenchats | 6 |
 | `04-gruppen-profil.sql` | Gruppenbild, Banner, Bio, Gruppen-Admins | 7 |
-| `05-google-apple.sql` | Anmelden mit Google/Apple (Benutzername automatisch) | 8 |
+| `05-google-apple.sql` | Anmelden mit Google, Microsoft, Apple, GitHub, Discord (Benutzername automatisch) | 8 |
 | `06-nachrichten-loeschen.sql` | Eigene Nachrichten löschen, Admin leert Chats | 10 |
 | `07-admin-abzeichen.sql` | Rotes ADMIN neben dem Namen | 11 |
 | `08-klassen.sql` | Gruppen bis 60 Mitglieder (ganze Klasse) | 12 |
@@ -90,16 +90,26 @@ Erst nach Schritt 6 ausführen.
 
 Ohne 04 laufen Gruppen weiter wie bisher, nur ohne Bild, Bio und Admins.
 
-## 8. Anmelden mit Google und Apple (Erweiterung)
+## 8. Anmelden mit Google, Microsoft, Apple, GitHub und Discord (Erweiterung)
 
-Danach gibt es auf Login- und Registrier-Seite die Knöpfe **Weiter mit Google** und **Weiter mit Apple**. Jeder Knopf erscheint von selbst, sobald der Anbieter in Supabase eingeschaltet ist. Du kannst also auch nur Google machen (kostenlos) und Apple später (kostet bei Apple 99 $ pro Jahr).
+Danach gibt es auf Login- und Registrier-Seite Knöpfe wie **Weiter mit Google**. Jeder Knopf erscheint von selbst, sobald der Anbieter in Supabase eingeschaltet ist. Du kannst also nur die nehmen, die du willst, und andere später dazuschalten. Ab 4 Anbietern stehen die Knöpfe in zwei Spalten.
 
-### 8a. Datenbank (einmal, für beide)
+| Anbieter | Kosten | Abschnitt |
+|---|---|---|
+| Google | kostenlos | 8b |
+| Microsoft | kostenlos (Microsoft verlangt ein Azure-Konto, siehe 8d) | 8d |
+| GitHub | kostenlos | 8e |
+| Discord | kostenlos | 8f |
+| Apple | 99 $ pro Jahr (Apple Developer Program) | 8c |
+
+Bei allen gilt: Der **Weiterleitungs-Link** (Callback) ist immer derselbe: `https://jpqpkoihjjumncilonik.supabase.co/auth/v1/callback`. Und das **Client Secret** kommt nur in Supabase, nicht in die App, nicht ins Repo und nicht in den Chat, auch nicht zu Claude.
+
+### 8a. Datenbank (einmal, für alle)
 
 1. **SQL Editor**, **New query**.
 2. Inhalt von `supabase/05-google-apple.sql` einfügen, **Run**.
 
-Ohne diesen Schritt scheitert das erste Anmelden mit Google/Apple mit „Database error saving new user“, weil Google keinen Benutzernamen mitbringt. Jetzt denkt sich die Datenbank einen aus, und die App fragt danach einmal, ob man ihn behalten oder ändern will.
+Ohne diesen Schritt scheitert das erste Anmelden mit Google & Co. mit „Database error saving new user“, weil die Anbieter keinen Bitweg-Benutzernamen mitbringen. Jetzt denkt sich die Datenbank einen aus, und die App fragt danach einmal, ob man ihn behalten oder ändern will.
 
 ### 8b. Google
 
@@ -122,7 +132,7 @@ Ohne diesen Schritt scheitert das erste Anmelden mit Google/Apple mit „Databas
 
 Der Clientschlüssel kommt nur in Supabase, nicht in die App und nicht ins Repo.
 
-5. Auf derselben Seite (**Sign In / Providers**) **Allow manual linking** einschalten und speichern. Damit kann man unter **Profil bearbeiten → Anmelden mit** Google bzw. Apple zu einem bestehenden E-Mail-Konto hinzufügen (und wieder trennen).
+5. Auf derselben Seite (**Sign In / Providers**) **Allow manual linking** einschalten und speichern. Damit kann man unter **Profil bearbeiten → Anmelden mit** Google, Microsoft & Co. zu einem bestehenden E-Mail-Konto hinzufügen (und wieder trennen). Das gilt für alle Anbieter, nur einmal nötig.
 
 ### 8c. Apple
 
@@ -150,13 +160,65 @@ Braucht ein Konto im **Apple Developer Program** (https://developer.apple.com/pr
 
 **Wichtig:** Dieser erzeugte Schlüssel läuft nach höchstens **6 Monaten** ab. Dann geht „Weiter mit Apple“ nicht mehr, bis du Schritt 4 mit derselben `.p8`-Datei wiederholst. Am besten gleich einen Kalender-Eintrag machen.
 
+### 8d. Microsoft (in Supabase heißt es „Azure“)
+
+Damit geht der Login mit privaten Microsoft-Konten (Outlook, Hotmail, Xbox) und mit Schul- oder Firmenkonten (Microsoft 365).
+
+Microsoft lässt Apps nur in einem eigenen „Verzeichnis“ (Tenant) anlegen. Das bekommst du mit einem kostenlosen **Azure-Konto**: https://azure.microsoft.com/de-de/free. Microsoft fragt dort eventuell nach Telefon und Kreditkarte, nur zur Prüfung. Die App-Registrierung selbst kostet nichts. Du musst keinen kostenpflichtigen Dienst einschalten. Wenn die Probezeit endet, einfach **nicht** auf „Upgrade“ bzw. „Pay-as-you-go“ umstellen.
+
+1. **https://entra.microsoft.com** öffnen und mit diesem Konto anmelden.
+2. Links **Entra ID** (bzw. **Identität**), **App-Registrierungen**, **Neue Registrierung**:
+   - Name: `Bitweg`
+   - Unterstützte Kontotypen: **Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten** (englisch: „Accounts in any organizational directory ... and personal Microsoft accounts“). Nur so klappt es mit Outlook- **und** Schulkonten.
+   - Umleitungs-URI: Plattform **Web**, Adresse `https://jpqpkoihjjumncilonik.supabase.co/auth/v1/callback`
+   - **Registrieren**.
+3. Auf der Übersicht die **Anwendungs-ID (Client)** kopieren.
+4. **Zertifikate & Geheimnisse**, **Geheime Clientschlüssel**, **Neuer geheimer Clientschlüssel**: Beschreibung `Supabase`, Gültig bis: **24 Monate**, **Hinzufügen**.
+   - Jetzt sofort die Spalte **Wert** kopieren (nicht „Geheimnis-ID“). Der Wert wird nur dieses eine Mal ganz angezeigt.
+5. Empfohlen: **Tokenkonfiguration**, **Optionalen Anspruch hinzufügen**, Typ **ID**, `xms_edov` anhaken, **Hinzufügen** (falls gefragt: Microsoft-Graph-Berechtigung mit erlauben). Damit sagt Microsoft, ob die E-Mail-Adresse bestätigt ist.
+6. Supabase: **Authentication**, **Sign In / Providers**, **Azure**:
+   - **Enable Sign in with Azure**: an
+   - **Application (client) ID**: die Anwendungs-ID aus Schritt 3
+   - **Secret Value**: der Wert aus Schritt 4
+   - **Azure Tenant URL**: **leer lassen** (sonst geht es nur für ein einziges Verzeichnis)
+   - **Save**.
+
+**Wichtig:** Der geheime Clientschlüssel läuft nach 24 Monaten ab. Kalender-Eintrag machen, dann Schritt 4 und 6 wiederholen.
+
+**Schulkonten:** Manche Schulen erlauben ihren Schülern keine fremden Apps. Dann zeigt Microsoft „Genehmigung durch Administrator erforderlich“. Das kann nur die IT der Schule freischalten. Bis dahin: mit E-Mail oder einem anderen Anbieter anmelden.
+
+### 8e. GitHub
+
+1. **https://github.com/settings/developers** öffnen (GitHub, Profilbild, **Settings**, ganz unten **Developer settings**), **OAuth Apps**, **New OAuth App**:
+   - Application name: `Bitweg`
+   - Homepage URL: `https://bitweg.de`
+   - Authorization callback URL: `https://jpqpkoihjjumncilonik.supabase.co/auth/v1/callback`
+   - **Enable Device Flow**: aus lassen
+   - **Register application**.
+2. Die **Client ID** kopieren.
+3. **Generate a new client secret**, den Schlüssel sofort kopieren (wird nur einmal angezeigt).
+4. Supabase: **Authentication**, **Sign In / Providers**, **GitHub**: **Enable Sign in with GitHub** an, **Client ID** und **Client Secret** eintragen, **Save**.
+
+Läuft nicht ab.
+
+### 8f. Discord
+
+1. **https://discord.com/developers/applications** öffnen, mit deinem Discord-Konto anmelden, **New Application**, Name `Bitweg`, Bedingungen anhaken, **Create**.
+2. Links **OAuth2**:
+   - Die **Client ID** kopieren.
+   - Bei **Client Secret** auf **Reset Secret**, bestätigen, den Schlüssel sofort kopieren.
+   - Unter **Redirects** auf **Add Redirect**, `https://jpqpkoihjjumncilonik.supabase.co/auth/v1/callback` eintragen, unten **Save Changes**.
+3. Supabase: **Authentication**, **Sign In / Providers**, **Discord**: **Enable Sign in with Discord** an, **Client ID** und **Client Secret** eintragen, **Save**.
+
+Läuft nicht ab. Hinweis: Discord-Nutzer brauchen eine bestätigte E-Mail-Adresse bei Discord, sonst sagt die App „Der Anbieter hat keine bestätigte E-Mail-Adresse geschickt“.
+
 ### Gut zu wissen
 
-- **Konto verbinden:** Wer sich mit E-Mail registriert hat, kann unter **Profil bearbeiten → Anmelden mit** auf **Verbinden** tippen. Danach geht der Login auch mit Google bzw. Apple, sogar wenn dort eine andere E-Mail-Adresse hinterlegt ist. **Trennen** geht nur, solange noch eine andere Anmeldung übrig bleibt.
+- **Konto verbinden:** Wer sich mit E-Mail registriert hat, kann unter **Profil bearbeiten → Anmelden mit** auf **Verbinden** tippen. Danach geht der Login auch mit diesem Anbieter, sogar wenn dort eine andere E-Mail-Adresse hinterlegt ist. **Trennen** geht nur, solange noch eine andere Anmeldung übrig bleibt.
 - **Gleiche E-Mail = gleiches Konto.** Wer schon mit E-Mail und Passwort registriert ist und dann „Weiter mit Google“ mit derselben Adresse nimmt, landet im selben Konto.
 - **Apple kann die E-Mail verstecken.** Dann bekommt Bitweg eine Adresse wie `abc123@privaterelay.appleid.com`. Das ist normal, die App braucht die echte Adresse nicht.
-- **Google/Apple-Konten haben erst mal kein Passwort.** Unter **Profil → Konto** gibt es dafür „Passwort festlegen“. Danach geht auch der Login mit E-Mail und Passwort.
-- **In WhatsApp, Instagram und TikTok** blockt Google die Anmeldung im eingebauten Browser. Die App zeigt dort einen Hinweis, die Seite erst im richtigen Browser zu öffnen.
+- **Konten über Google & Co. haben erst mal kein Passwort.** Unter **Profil → Konto** gibt es dafür „Passwort festlegen“. Danach geht auch der Login mit E-Mail und Passwort.
+- **In WhatsApp, Instagram und TikTok** blockt Google (oft auch die anderen) die Anmeldung im eingebauten Browser. Die App zeigt dort einen Hinweis, die Seite erst im richtigen Browser zu öffnen.
 - **Lokale Version** (`start.bat`): Die Knöpfe gibt es dort auch, weil `http://127.0.0.1:5741/` schon bei den Redirect URLs steht (Schritt 3).
 
 ## 9. Datenschutzerklärung

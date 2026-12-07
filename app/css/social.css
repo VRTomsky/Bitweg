@@ -492,13 +492,21 @@ dialog.confirm .row-actions.img-pick, .row-actions.img-pick { display: flex; fle
 .row-actions.img-pick > * { width: auto; flex: 0 0 auto; }
 dialog.confirm .row-actions.img-pick > .btn { width: auto; flex: 1 1 auto; margin: 0; }
 
-/* ---------------------------------------------------------------- Anmelden mit Google / Apple */
+/* ---------------------------------------------------------------- Anmelden mit Google, Microsoft, Apple, GitHub, Discord */
 .auth-social { display: grid; gap: var(--s3); margin-bottom: var(--s4); }
+.auth-social-list { display: grid; gap: var(--s3); }
+.auth-social-list.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.auth-social-list.is-compact > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.auth-social-list.is-compact .btn-social { padding-left: var(--s3); padding-right: var(--s3); }
 .btn-social { width: 100%; text-transform: none; letter-spacing: 0; }
 .btn-social-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; }
 .btn-google { --b-bg: var(--surface); --b-fg: var(--ink); --b-edge: var(--rule-2); --b-border: var(--rule-2); }
 .btn-apple { --b-bg: #000; --b-fg: #fff; --b-edge: #333; --b-border: #000; }
 :root[data-theme="dark"] .btn-apple { --b-bg: #fff; --b-fg: #000; --b-edge: #9AA7B1; --b-border: #fff; }
+.btn-azure { --b-bg: var(--surface); --b-fg: var(--ink); --b-edge: var(--rule-2); --b-border: var(--rule-2); }
+.btn-github { --b-bg: #24292F; --b-fg: #fff; --b-edge: #000; --b-border: #24292F; }
+:root[data-theme="dark"] .btn-github { --b-bg: #fff; --b-fg: #24292F; --b-edge: #9AA7B1; --b-border: #fff; }
+.btn-discord { --b-bg: #5865F2; --b-fg: #fff; --b-edge: #3C45A5; --b-border: #5865F2; }
 .btn-social:disabled .btn-social-icon { opacity: .5; }
 .auth-or { display: flex; align-items: center; gap: var(--s3); margin: var(--s2) 0 0; color: var(--ink-3); font-weight: 800; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .04em; }
 .auth-or::before, .auth-or::after { content: ''; flex: 1; height: 2px; background: var(--rule); }
@@ -510,6 +518,8 @@ dialog.confirm .row-actions.img-pick > .btn { width: auto; flex: 1 1 auto; margi
 .linked-row { text-align: left; display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border: 2px solid var(--rule); border-radius: var(--r2, 12px); }
 .linked-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #fff; border: 2px solid var(--rule); }
 .linked-icon.is-apple { background: #000; color: #fff; border-color: #000; }
+.linked-icon.is-github { background: #24292F; color: #fff; border-color: #24292F; }
+.linked-icon.is-discord { background: #5865F2; color: #fff; border-color: #5865F2; }
 .linked-name { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
 .linked-name .is-on { color: var(--leaf-ink, var(--leaf)); font-weight: 800; }
 .linked-note { font-size: var(--text-xs); margin: var(--s2) 0 0; }

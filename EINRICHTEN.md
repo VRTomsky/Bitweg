@@ -144,8 +144,9 @@ Braucht ein Konto im **Apple Developer Program** (https://developer.apple.com/pr
 4. Supabase: **Authentication**, **Sign In / Providers**, **Apple**:
    - **Enable Sign in with Apple**: an
    - **Client IDs**: `de.bitweg.web`
-   - **Secret Key**: Apple will hier keinen festen Schlüssel, sondern einen daraus erzeugten. Auf der Supabase-Seite zu Apple (Link „docs“ neben dem Feld, Abschnitt „Generate a client secret“) gibt es einen Generator: Team ID, Key ID, Services ID und den Inhalt der `.p8`-Datei eintragen, das Ergebnis hier einfügen.
+   - **Secret Key (for OAuth)**: Apple will hier keinen festen Schlüssel, sondern einen daraus erzeugten. Den macht der Generator unten auf https://supabase.com/docs/guides/auth/social-login/auth-apple: **Account ID** = Team ID, **Service ID** = `de.bitweg.web`, dann die `.p8`-Datei auswählen (Key ID nur nötig, wenn die Datei umbenannt wurde), **Generate Secret Key**, Ergebnis hier einfügen. Der Schlüssel verlässt dabei den Browser nicht. **Der Generator geht nicht in Safari**, also am PC in Chrome, Edge oder Firefox.
    - **Save**.
+5. Optional, nur wenn Apple-Nutzer „E-Mail verbergen“ wählen und trotzdem „Passwort vergessen“-Mails bekommen sollen: im Apple Developer Center unter **Services → Sign in with Apple for Email Communication** die Absenderadresse eintragen, mit der Supabase die Mails verschickt. Ohne das kommen Mails an die verborgene Apple-Adresse nicht an. Für Bitweg meist unwichtig: Apple-Nutzer melden sich mit Apple an und brauchen kein Passwort.
 
 **Wichtig:** Dieser erzeugte Schlüssel läuft nach höchstens **6 Monaten** ab. Dann geht „Weiter mit Apple“ nicht mehr, bis du Schritt 4 mit derselben `.p8`-Datei wiederholst. Am besten gleich einen Kalender-Eintrag machen.
 

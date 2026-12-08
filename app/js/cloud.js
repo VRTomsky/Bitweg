@@ -28,8 +28,6 @@ const MOCK = new URLSearchParams(location.search).has('mock');
 const OAUTH_KEY = 'bitweg.oauth';             // Rueckkehr von Google, Microsoft & Co. erwartet
 // Reihenfolge = Reihenfolge der Knoepfe. 'azure' ist bei Supabase der Name fuer Microsoft.
 export const PROVIDERS = ['google', 'azure', 'apple', 'github', 'discord'];
-// Microsoft gibt die E-Mail nur heraus, wenn man ausdruecklich danach fragt
-const oauthOptions = provider => ({ redirectTo: redirect(), ...(provider === 'azure' ? { scopes: 'email' } : {}) });
 export const CLOUD_ENABLED = MOCK || Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 let api = null;           // Backend (echtes Supabase oder Test-Attrappe)
@@ -132,6 +130,8 @@ async function supabaseBackend() {
     return must(res);
   }
   const redirect = () => (IS_WEB ? WEB_URL : `${location.origin}/`);
+  // Microsoft gibt die E-Mail nur heraus, wenn man ausdruecklich danach fragt
+  const oauthOptions = provider => ({ redirectTo: redirect(), ...(provider === 'azure' ? { scopes: 'email' } : {}) });
   const self = {
     async session() {
       const { data } = await withTimeout(sb.auth.getSession(), 15000);
